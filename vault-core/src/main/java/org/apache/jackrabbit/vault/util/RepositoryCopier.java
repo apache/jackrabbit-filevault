@@ -50,7 +50,10 @@ import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 
 /**
- * Repository Copier that copies content from a source to a destination repository.
+ * Copies content from a source to a destination repository.
+ * This will always fully replace the existing content at the destination path with the content from the source path (i.e. properties and child nodes not existing in source are removed).
+ * For protected nodes it relies on the sysview import to copy the content while for regular nodes it uses the JCR API to copy the content.
+ * Namespaces are translated from the source to the destination repository and potentially registered in the destination repository if they do not exist yet.
  */
 public class RepositoryCopier {
 
@@ -186,6 +189,15 @@ public class RepositoryCopier {
         abort = true;
     }
 
+    /**
+     * Copies content from the source repository to the destination repository.
+     * @param src source repository address
+     * @param dst destination repository address
+     * @param recursive whether to copy recursively or not
+     * @throws RepositoryException if an error occurs while copying
+     * @deprecated Use {@code org.apache.jackrabbit.vault.remoterepository.RepositoryProvider} to create a (remote) repository and retrieve a {@code javax.jcr.Session} and then use {@link #copy(Session, String, Session, String, boolean)} instead.
+     */
+    @Deprecated
     public void copy(RepositoryAddress src, RepositoryAddress dst, boolean recursive) throws RepositoryException {
         track("", "Copy %s to %s (%srecursive)", src, dst, recursive ? "" : "non-");
 
@@ -236,6 +248,15 @@ public class RepositoryCopier {
         }
     }
 
+    /**
+     * Copies content from the source repository to the destination repository.
+     * @param srcSession
+     * @param srcPath
+     * @param dstSession
+     * @param dstPath
+     * @param recursive
+     * @throws RepositoryException
+     */
     public void copy(Session srcSession, String srcPath, Session dstSession, String dstPath, boolean recursive)
             throws RepositoryException {
         if (srcSession == null || dstSession == null) {
@@ -244,7 +265,7 @@ public class RepositoryCopier {
 
         // get root nodes
         String dstParent = Text.getRelativeParent(dstPath, 1);
-        String dstName = checkNameSpace(Text.getName(dstPath), srcSession, dstSession);
+        String dstName = translateName(Text.getName(dstPath), srcSession, dstSession);
         Node srcRoot;
         try {
             srcRoot = srcSession.getNode(srcPath);
@@ -368,7 +389,7 @@ public class RepositoryCopier {
                     }
                     // add mixins
                     for (NodeType nt : src.getMixinNodeTypes()) {
-                        String mixName = checkNameSpace(nt.getName(), src.getSession(), dst.getSession());
+                        String mixName = translateName(nt.getName(), src.getSession(), dst.getSession());
                         if (!names.remove(mixName)) {
                             dst.addMixin(nt.getName());
                         }
@@ -380,7 +401,7 @@ public class RepositoryCopier {
                 } else {
                     // add mixins
                     for (NodeType nt : src.getMixinNodeTypes()) {
-                        dst.addMixin(checkNameSpace(nt.getName(), src.getSession(), dst.getSession()));
+                        dst.addMixin(translateName(nt.getName(), src.getSession(), dst.getSession()));
                     }
                 }
 
@@ -389,13 +410,13 @@ public class RepositoryCopier {
                 if (!isNew) {
                     PropertyIterator iter = dst.getProperties();
                     while (iter.hasNext()) {
-                        names.add(checkNameSpace(iter.nextProperty().getName(), src.getSession(), dst.getSession()));
+                        names.add(translateName(iter.nextProperty().getName(), src.getSession(), dst.getSession()));
                     }
                 }
                 PropertyIterator iter = src.getProperties();
                 while (iter.hasNext()) {
                     Property p = iter.nextProperty();
-                    String pName = checkNameSpace(p.getName(), src.getSession(), dst.getSession());
+                    String pName = translateName(p.getName(), src.getSession(), dst.getSession());
                     names.remove(pName);
                     // ignore protected
                     if (p.getDefinition().isProtected()) {
@@ -441,13 +462,13 @@ public class RepositoryCopier {
                 if (overwrite && !isNew) {
                     NodeIterator niter = dst.getNodes();
                     while (niter.hasNext()) {
-                        names.add(checkNameSpace(niter.nextNode().getName(), src.getSession(), dst.getSession()));
+                        names.add(translateName(niter.nextNode().getName(), src.getSession(), dst.getSession()));
                     }
                 }
                 NodeIterator niter = src.getNodes();
                 while (niter.hasNext()) {
                     Node child = niter.nextNode();
-                    String cName = checkNameSpace(child.getName(), src.getSession(), dst.getSession());
+                    String cName = translateName(child.getName(), src.getSession(), dst.getSession());
                     names.remove(cName);
                     copy(autoSave, child, dst, cName, true);
                 }
@@ -567,11 +588,12 @@ public class RepositoryCopier {
         }
     }
 
-    private String checkNameSpace(String name, Session srcSession, Session dstSession) {
+    private String translateName(String name, Session srcSession, Session dstSession) {
         try {
             int idx = name.indexOf(':');
             if (idx > 0) {
                 String prefix = name.substring(0, idx);
+                // TODO: use NamespaceHelper to translate namespaces instead of using the session directly
                 String mapped = prefixMapping.get(prefix);
                 if (mapped == null) {
                     String uri = srcSession.getNamespaceURI(prefix);
@@ -609,10 +631,22 @@ public class RepositoryCopier {
         }
     }
 
+    /**
+     * Sets the credentials provider to use for retrieving credentials for a given repository address.
+     * @param credentialsProvider the credentials provider to use
+     * @deprecated Use {@code org.apache.jackrabbit.vault.remoterepository.RepositoryProvider} to create a (remote) repository and retrieve a {@code javax.jcr.Session} and then use {@link #copy(Session, String, Session, String, boolean)} instead.
+     */
+    @Deprecated(forRemoval = true, since = "4.4.0")
     public void setCredentialsProvider(CredentialsProvider credentialsProvider) {
         this.credentialsProvider = credentialsProvider;
     }
 
+    /**
+     * Returns the credentials provider used for retrieving credentials for a given repository address.
+     * @return the credentials provider used
+     * @deprecated Use {@code org.apache.jackrabbit.vault.remoterepository.RepositoryProvider} to create a (remote) repository and retrieve a {@code javax.jcr.Session} and then use {@link #copy(Session, String, Session, String, boolean)} instead.
+     */
+    @Deprecated(forRemoval = true, since = "4.4.0")
     public CredentialsProvider getCredentialsProvider() {
         return credentialsProvider;
     }

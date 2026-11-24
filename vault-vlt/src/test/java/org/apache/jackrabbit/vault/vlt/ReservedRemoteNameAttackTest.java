@@ -33,7 +33,7 @@ import org.apache.jackrabbit.vault.fs.api.DumpContext;
 import org.apache.jackrabbit.vault.fs.api.RepositoryAddress;
 import org.apache.jackrabbit.vault.fs.api.VaultFile;
 import org.apache.jackrabbit.vault.fs.api.VaultFileSystem;
-import org.apache.jackrabbit.vault.util.RepositoryProvider;
+import org.apache.jackrabbit.vault.remoterepository.RepositoryProvider;
 import org.apache.jackrabbit.vault.vlt.actions.Update;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;

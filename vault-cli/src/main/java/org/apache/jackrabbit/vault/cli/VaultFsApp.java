@@ -29,14 +29,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Properties;
+import java.util.function.BiConsumer;
 
 import org.apache.commons.cli2.CommandLine;
 import org.apache.commons.cli2.Option;
 import org.apache.commons.cli2.builder.ArgumentBuilder;
 import org.apache.commons.cli2.builder.DefaultOptionBuilder;
 import org.apache.commons.cli2.builder.GroupBuilder;
-import org.apache.jackrabbit.spi2dav.ConnectionOptions;
 import org.apache.jackrabbit.vault.cli.extended.ExtendedOption;
 import org.apache.jackrabbit.vault.cli.extended.XDavEx;
 import org.apache.jackrabbit.vault.cli.extended.XJcrLog;
@@ -51,7 +51,8 @@ import org.apache.jackrabbit.vault.fs.config.AbstractVaultFsConfig;
 import org.apache.jackrabbit.vault.fs.config.DefaultWorkspaceFilter;
 import org.apache.jackrabbit.vault.fs.config.ExportRoot;
 import org.apache.jackrabbit.vault.fs.config.MetaInf;
-import org.apache.jackrabbit.vault.util.RepositoryProvider;
+import org.apache.jackrabbit.vault.remoterepository.ConnectionOptions;
+import org.apache.jackrabbit.vault.remoterepository.RepositoryProvider;
 import org.apache.jackrabbit.vault.util.console.AbstractApplication;
 import org.apache.jackrabbit.vault.util.console.Console;
 import org.apache.jackrabbit.vault.util.console.ExecutionContext;
@@ -145,7 +146,7 @@ public class VaultFsApp extends AbstractApplication {
                 confCredsProvider.setDefaultCredentials(getProperty(KEY_DEFAULT_CREDS));
             }
             File cwd = getPlatformFile("", true).getCanonicalFile();
-            ConnectionOptions options = ConnectionOptions.fromServiceFactoryParameters(getEnv());
+            ConnectionOptions options = getConnectionOptionsFromProperties(getEnv());
             return new VltContext(cwd, localFile, repProvider, credentialsStore, System.out, options);
         } catch (IOException e) {
             throw new ExecutionException(e);
@@ -396,7 +397,7 @@ public class VaultFsApp extends AbstractApplication {
             throw new ExecutionException("Already connected to " + getProperty(KEY_URI));
         } else {
             String uri = getProperty(KEY_DEFAULT_URI);
-            ConnectionOptions options = ConnectionOptions.fromServiceFactoryParameters(getEnv());
+            ConnectionOptions options = getConnectionOptionsFromProperties(getEnv());
             try {
                 rep = repProvider.getRepository(new RepositoryAddress(uri), options);
                 setProperty(KEY_URI, uri);
@@ -753,10 +754,62 @@ public class VaultFsApp extends AbstractApplication {
                 builder.proxyPassword(cl.getValue(optProxyPassword).toString());
             }
         }
-        Map<String, String> options = builder.build().toServiceFactoryParameters();
-        for (Map.Entry<String, String> entry : options.entrySet()) {
-            setProperty(entry.getKey(), entry.getValue());
+        toConnectionOptionProperties(builder.build(), this::setProperty);
+    }
+
+    static void toConnectionOptionProperties(
+            ConnectionOptions connectionOptions, BiConsumer<String, String> propertyConsumer) {
+        propertyConsumer.accept(
+                "allowSelfSignedCertificates", Boolean.toString(connectionOptions.isAllowSelfSignedCertificates()));
+        propertyConsumer.accept(
+                "disableHostnameValidator", Boolean.toString(connectionOptions.isDisableHostnameVerification()));
+        propertyConsumer.accept("connectionTimeoutMs", Integer.toString(connectionOptions.getConnectionTimeoutMs()));
+        propertyConsumer.accept("requestTimeoutMs", Integer.toString(connectionOptions.getRequestTimeoutMs()));
+        propertyConsumer.accept("socketTimeoutMs", Integer.toString(connectionOptions.getSocketTimeoutMs()));
+        propertyConsumer.accept("useSystemProperties", Boolean.toString(connectionOptions.isUseSystemProperties()));
+        if (connectionOptions.getProxyHost() != null) {
+            propertyConsumer.accept("proxyHost", connectionOptions.getProxyHost());
+            propertyConsumer.accept("proxyPort", Integer.toString(connectionOptions.getProxyPort()));
+            if (connectionOptions.getProxyProtocol() != null) {
+                propertyConsumer.accept("proxyProtocol", connectionOptions.getProxyProtocol());
+            }
+            if (connectionOptions.getProxyUsername() != null) {
+                propertyConsumer.accept("proxyUsername", connectionOptions.getProxyUsername());
+            }
+            if (connectionOptions.getProxyPassword() != null) {
+                propertyConsumer.accept("proxyPassword", connectionOptions.getProxyPassword());
+            }
         }
+    }
+
+    protected ConnectionOptions getConnectionOptionsFromProperties() {
+        return getConnectionOptionsFromProperties(getEnv());
+    }
+
+    static ConnectionOptions getConnectionOptionsFromProperties(Properties properties) {
+        ConnectionOptions.Builder builder = ConnectionOptions.builder();
+        builder.allowSelfSignedCertificates(
+                Boolean.parseBoolean(properties.getProperty("allowSelfSignedCertificates", "false")));
+        builder.disableHostnameVerification(
+                Boolean.parseBoolean(properties.getProperty("disableHostnameValidator", "false")));
+        builder.connectionTimeoutMs(Integer.parseInt(properties.getProperty("connectionTimeoutMs", "-1")));
+        builder.requestTimeoutMs(Integer.parseInt(properties.getProperty("requestTimeoutMs", "-1")));
+        builder.socketTimeoutMs(Integer.parseInt(properties.getProperty("socketTimeoutMs", "-1")));
+        builder.useSystemProperties(Boolean.parseBoolean(properties.getProperty("useSystemProperties", "false")));
+        if (properties.getProperty("proxyHost") != null) {
+            builder.proxyHost(properties.getProperty("proxyHost"));
+            builder.proxyPort(Integer.parseInt(properties.getProperty("proxyPort", "-1")));
+            if (properties.getProperty("proxyProtocol") != null) {
+                builder.proxyProtocol(properties.getProperty("proxyProtocol"));
+            }
+            if (properties.getProperty("proxyUsername") != null) {
+                builder.proxyUsername(properties.getProperty("proxyUsername"));
+            }
+            if (properties.getProperty("proxyPassword") != null) {
+                builder.proxyPassword(properties.getProperty("proxyPassword"));
+            }
+        }
+        return builder.build();
     }
 
     private static class PasswordPromptingCredentialsStore implements CredentialsStore {

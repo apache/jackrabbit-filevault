@@ -13,5 +13,6 @@
 #  See the License for the specific language governing permissions and
 #  limitations under the License.
 -include ~../target-osgi-environment/min-target-osgi-environment/min-target.bndrun
-# due to https://github.com/bndtools/bnd/issues/5673 we have to override the standalone instruction
--standalone: ../vault-core/target/index.xml,../target-osgi-environment/min-target-osgi-environment/target/index.xml
+-standalone.vaultcore: ../vault-core/target/index.xml
+# Require implementation of the OSGi Service Loader Mediator (Apache Aries) to be present in the runtime environment
+-runprovidedcapabilities: osgi.extender;osgi.extender=osgi.serviceloader.registrar;version=1.0.0

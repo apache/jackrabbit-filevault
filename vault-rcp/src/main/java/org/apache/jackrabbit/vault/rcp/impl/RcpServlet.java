@@ -38,12 +38,8 @@ import org.apache.sling.commons.json.JSONArray;
 import org.apache.sling.commons.json.JSONException;
 import org.apache.sling.commons.json.JSONObject;
 import org.apache.sling.commons.json.io.JSONWriter;
-import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
-import org.osgi.service.metatype.annotations.AttributeDefinition;
-import org.osgi.service.metatype.annotations.Designate;
-import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,21 +51,7 @@ import org.slf4j.LoggerFactory;
                 "sling.servlet.paths=/system/jackrabbit/filevault/rcp"
         }
 )
-@Designate(ocd = RcpServlet.Config.class)
 public class RcpServlet extends SlingAllMethodsServlet {
-
-    @ObjectClassDefinition(
-            name = "Apache Jackrabbit FileVault RCP Servlet",
-            description = "HTTP interface for managing RCP (remote copy) tasks")
-    public static @interface Config {
-        @AttributeDefinition(
-                name = "Additional Admin Authorizable IDs or Principal Names",
-                description =
-                        "Authorizable ids (users or groups) or principal names which are authorized to manage RCP tasks"
-                                + " in addition to the built-in 'admin'/'system' users and the 'administrators' group. As tasks may carry"
-                                + " stored source credentials and trigger outbound connections, this should be limited to administrative identities.")
-        String[] allowedAuthIdsOrPrincipalNames() default {};
-    }
 
     private static final long serialVersionUID = -4571680968447024900L;
     public static final String PARAM_SRC = "src";
@@ -95,15 +77,6 @@ public class RcpServlet extends SlingAllMethodsServlet {
     @Reference
     private RcpTaskManager taskMgr;
 
-    private volatile String[] allowedAuthIdsOrPrincipalNames = new String[0];
-
-    @Activate
-    protected void activate(Config config) {
-        allowedAuthIdsOrPrincipalNames = config.allowedAuthIdsOrPrincipalNames() != null
-                ? config.allowedAuthIdsOrPrincipalNames()
-                : new String[0];
-    }
-
     /**
      * Enforces authorization explicitly because this path-bound servlet is not protected by JCR resource ACLs.
      * Tasks can hold source credentials and initiate outbound connections.
@@ -114,7 +87,7 @@ public class RcpServlet extends SlingAllMethodsServlet {
             return false;
         }
         try {
-            return AdminPermissionChecker.hasAdministrativePermissions(session, allowedAuthIdsOrPrincipalNames);
+            return AdminPermissionChecker.hasAdministrativePermissions(session);
         } catch (RepositoryException e) {
             throw new ServletException("Unable to evaluate permissions of requesting session", e);
         }

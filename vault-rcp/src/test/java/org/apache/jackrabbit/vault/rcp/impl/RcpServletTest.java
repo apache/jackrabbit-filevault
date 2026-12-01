@@ -109,24 +109,6 @@ public class RcpServletTest {
     }
 
     @Test
-    public void allowsConfiguredIdentityToReadTasks() throws Exception {
-        RcpServlet.Config config = Mockito.mock(RcpServlet.Config.class);
-        Mockito.when(config.allowedAuthIdsOrPrincipalNames()).thenReturn(new String[] {"regular-user"});
-        servlet.activate(config);
-        Mockito.when(request.getRequestPathInfo()).thenReturn(Mockito.mock(RequestPathInfo.class));
-        Mockito.when(taskManager.getTasks()).thenReturn(Collections.<String, RcpTask>emptyMap());
-        servlet.doGet(request, response);
-        Assert.assertEquals(0, new JSONObject(output.toString()).getJSONArray("tasks").length());
-    }
-
-    @Test
-    public void nullConfigurationDoesNotGrantAdditionalAccess() throws Exception {
-        servlet.activate(Mockito.mock(RcpServlet.Config.class));
-        servlet.doGet(request, response);
-        verifyForbidden();
-    }
-
-    @Test
     public void allowsAdministratorToExecutePostCommand() throws Exception {
         Mockito.when(session.getUserID()).thenReturn("admin");
         Mockito.when(request.getReader()).thenReturn(

@@ -17,8 +17,14 @@
 
 package org.apache.jackrabbit.vault.packaging.impl;
 
+import java.security.Principal;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
 
+import javax.jcr.Repository;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 
@@ -46,16 +52,39 @@ public class AdminPermissionChecker {
      * @throws RepositoryException If an error occurrs.
      */
     public static boolean hasAdministrativePermissions(Session session) throws RepositoryException {
-        String userId = session.getUserID();
-        if (ADMIN_USER.equals(userId) || SYSTEM_USER.equals(userId)) {
+        return hasAdministrativePermissions(session, new String[0]);
+    }
+
+    /**
+     * Includes configured authorizable IDs and, on Oak 1.40 or newer, bound principal names.
+     *
+     * @param session the JCR session to authorize; must not be null
+     * @param additionalAdminAuthorizableIdsOrPrincipalNames additional administrative identities
+     * @return whether the session belongs to an administrative identity
+     * @throws IllegalArgumentException if the session is null
+     * @throws RepositoryException if repository permissions cannot be evaluated
+     */
+    public static boolean hasAdministrativePermissions(
+            Session session, String... additionalAdminAuthorizableIdsOrPrincipalNames) throws RepositoryException {
+        if (session == null) {
+            throw new IllegalArgumentException("session must not be null");
+        }
+        List<String> additionalAdminIdsOrPrincipalNames = additionalAdminAuthorizableIdsOrPrincipalNames == null
+                ? Collections.<String>emptyList() : Arrays.asList(additionalAdminAuthorizableIdsOrPrincipalNames);
+        JackrabbitSession jackrabbitSession = session instanceof JackrabbitSession ? (JackrabbitSession) session : null;
+        if (jackrabbitSession != null && isOakVersionExposingBoundPrincipals(session.getRepository())
+                && hasAdministrativePermissionsWithPrincipals(session, additionalAdminIdsOrPrincipalNames)) {
             return true;
         }
-        if (!(session instanceof JackrabbitSession)) {
+        String userId = session.getUserID();
+        if (hasAdministrativePermissionsWithAuthorizableId(userId, additionalAdminIdsOrPrincipalNames)) {
+            return true;
+        }
+        if (jackrabbitSession == null) {
             log.warn("could not evaluate group permissions but just user name");
             return false;
         }
 
-        JackrabbitSession jackrabbitSession = (JackrabbitSession) session;
         Authorizable authorizable = jackrabbitSession.getUserManager().getAuthorizable(userId);
         if (authorizable == null) {
             return false;
@@ -63,11 +92,62 @@ public class AdminPermissionChecker {
 
         Iterator<Group> groupIterator = authorizable.memberOf();
         while (groupIterator.hasNext()) {
-            if (ADMINISTRATORS_GROUP.equals(groupIterator.next().getID())) {
+            if (hasAdministrativePermissionsWithAuthorizableId(
+                    groupIterator.next().getID(), additionalAdminIdsOrPrincipalNames)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    static boolean hasAdministrativePermissionsWithPrincipals(Session session, List<String> additionalAdminPrincipalNames) {
+        Set<?> boundPrincipals = (Set<?>) session.getAttribute("oak.bound-principals");
+        if (boundPrincipals != null) {
+            for (Object principal : boundPrincipals) {
+                if (additionalAdminPrincipalNames.contains(Principal.class.cast(principal).getName())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static boolean hasAdministrativePermissionsWithAuthorizableId(String authorizableId, List<String> additionalAdminIds) {
+        return ADMIN_USER.equals(authorizableId) || SYSTEM_USER.equals(authorizableId)
+                || ADMINISTRATORS_GROUP.equals(authorizableId) || additionalAdminIds.contains(authorizableId);
+    }
+
+    static boolean isOakVersionExposingBoundPrincipals(Repository repository) {
+        if (!"Apache Jackrabbit Oak".equals(repository.getDescriptor(Repository.REP_NAME_DESC))) {
+            return false;
+        }
+        String version = repository.getDescriptor(Repository.REP_VERSION_DESC);
+        if (version == null) {
+            return false;
+        }
+        int[] majorMinor = parseMajorMinor(version);
+        return majorMinor != null && (majorMinor[0] > 1 || (majorMinor[0] == 1 && majorMinor[1] >= 40));
+    }
+
+    static int[] parseMajorMinor(String version) {
+        int dotIndex = version.indexOf('.');
+        if (dotIndex <= 0) {
+            return null;
+        }
+        String majorPart = version.substring(0, dotIndex);
+        String remainder = version.substring(dotIndex + 1);
+        int minorEnd = 0;
+        while (minorEnd < remainder.length() && Character.isDigit(remainder.charAt(minorEnd))) {
+            minorEnd++;
+        }
+        if (minorEnd == 0) {
+            return null;
+        }
+        try {
+            return new int[] {Integer.parseInt(majorPart), Integer.parseInt(remainder.substring(0, minorEnd))};
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

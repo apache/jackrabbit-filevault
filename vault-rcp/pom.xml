@@ -71,7 +71,8 @@
                             vault-davex,
                             jackrabbit-spi2dav,
                             jackrabbit-jcr-client,
-                            jackrabbit-jcr2spi
+                            jackrabbit-jcr2spi,
+                            org.apache.jackrabbit.vault;scope=provided;inline=org/apache/jackrabbit/vault/packaging/impl/AdminPermissionChecker*.class
                         </Embed-Dependency>
                     </instructions>
                 </configuration>
@@ -172,6 +173,18 @@
             <artifactId>vault-davex</artifactId>
             <version>3.2.9-SNAPSHOT</version>
             <scope>compile</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>1.9.0</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>

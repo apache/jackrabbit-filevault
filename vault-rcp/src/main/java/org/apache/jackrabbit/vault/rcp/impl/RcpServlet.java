@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.net.URI;
 
 import javax.jcr.Credentials;
+import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.SimpleCredentials;
 import javax.servlet.Servlet;
@@ -29,6 +30,7 @@ import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.jackrabbit.vault.fs.api.RepositoryAddress;
+import org.apache.jackrabbit.vault.packaging.impl.AdminPermissionChecker;
 import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.SlingHttpServletResponse;
 import org.apache.sling.api.servlets.SlingAllMethodsServlet;
@@ -75,9 +77,32 @@ public class RcpServlet extends SlingAllMethodsServlet {
     @Reference
     private RcpTaskManager taskMgr;
 
+    /**
+     * Enforces authorization explicitly because this path-bound servlet is not protected by JCR resource ACLs.
+     * Tasks can hold source credentials and initiate outbound connections.
+     */
+    private boolean isAuthorized(SlingHttpServletRequest request) throws ServletException {
+        Session session = request.getResourceResolver().adaptTo(Session.class);
+        if (session == null) {
+            return false;
+        }
+        try {
+            return AdminPermissionChecker.hasAdministrativePermissions(session);
+        } catch (RepositoryException e) {
+            throw new ServletException("Unable to evaluate permissions of requesting session", e);
+        }
+    }
+
     @Override
     protected void doGet(SlingHttpServletRequest request, SlingHttpServletResponse response)
             throws ServletException, IOException {
+
+        if (!isAuthorized(request)) {
+            response.sendError(
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "Insufficient permissions to manage RCP tasks (administrative permissions required)");
+            return;
+        }
 
         response.setContentType("application/json");
         response.setCharacterEncoding("utf-8");
@@ -115,6 +140,12 @@ public class RcpServlet extends SlingAllMethodsServlet {
     @Override
     protected void doPost(SlingHttpServletRequest request, SlingHttpServletResponse response)
             throws ServletException, IOException {
+        if (!isAuthorized(request)) {
+            response.sendError(
+                    HttpServletResponse.SC_FORBIDDEN,
+                    "Insufficient permissions to manage RCP tasks (administrative permissions required)");
+            return;
+        }
         String json = IOUtils.toString(request.getReader());
         JSONObject data;
         try {

@@ -35,7 +35,6 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.jackrabbit.client.RepositoryFactoryImpl;
 import org.apache.jackrabbit.jcr2spi.Jcr2spiRepositoryFactory;
 import org.apache.jackrabbit.spi.Path;
 import org.apache.jackrabbit.spi.commons.conversion.PathResolver;
@@ -130,7 +129,7 @@ public class DAVExRepositoryFactory implements RepositoryFactory {
                     Locale.ENGLISH,
                     "Connecting via JCR remoting to %s%n",
                     address.getSpecificURI().toString());
-            return new RepositoryFactoryImpl().getRepository(parameters);
+            return new Jcr2spiRepositoryFactory().getRepository(parameters);
         } catch (IOException e) {
             throw new RepositoryException(e);
         }

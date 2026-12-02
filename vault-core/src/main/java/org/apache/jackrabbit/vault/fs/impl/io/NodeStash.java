@@ -25,17 +25,21 @@ import javax.jcr.PropertyIterator;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 import javax.jcr.Value;
+import javax.jcr.nodetype.NodeType;
 
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.jackrabbit.vault.fs.api.ImportInfo;
 import org.apache.jackrabbit.vault.fs.api.ImportMode;
+import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
 import org.apache.jackrabbit.vault.util.JcrConstants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -59,6 +63,9 @@ public class NodeStash {
     private final String path;
 
     private Node tmpNode;
+
+    private final Map<String, String> filteredNodes = new LinkedHashMap<>();
+    private final Map<String, String[]> filteredParents = new LinkedHashMap<>();
 
     private final Set<String> excludedNodeName = new HashSet<>();
 
@@ -116,6 +123,80 @@ public class NodeStash {
     public NodeStash excludeName(String name) {
         excludedNodeName.add(name);
         return this;
+    }
+
+    /**
+     * Stashes excluded subtrees only, evaluating paths at the replacement location.
+     * Unlike {@link #stash(ImportInfo)}, failures must abort the replacement.
+     */
+    void stashExcluded(WorkspaceFilter filter, String targetPath) throws RepositoryException {
+        stashExcluded(session.getNode(path), filter, targetPath);
+    }
+
+    private void stashExcluded(Node parent, WorkspaceFilter filter, String targetPath) throws RepositoryException {
+        NodeIterator children = parent.getNodes();
+        while (children.hasNext()) {
+            Node child = children.nextNode();
+            String childTarget = targetPath + "/" + child.getName();
+            if (excludedNodeName.contains(child.getName())
+                    || child.getDefinition().isProtected()
+                    || filter.isGloballyIgnored(childTarget)) {
+                continue;
+            }
+            if (!filter.contains(childTarget)) {
+                Node tmp = getOrCreateTemporaryNode();
+                String stashPath = tmp.getPath() + "/node" + filteredNodes.size();
+                session.move(child.getPath(), stashPath);
+                filteredNodes.put(childTarget, stashPath);
+            } else {
+                NodeType[] mixins = child.getMixinNodeTypes();
+                String[] types = new String[mixins.length + 1];
+                types[0] = child.getPrimaryNodeType().getName();
+                for (int i = 1; i < types.length; i++) {
+                    types[i] = mixins[i - 1].getName();
+                }
+                filteredParents.put(childTarget, types);
+                stashExcluded(child, filter, childTarget);
+            }
+        }
+    }
+
+    /**
+     * Restores excluded subtrees without restoring omitted included content or properties.
+     * Policies within a moved subtree remain attached to that subtree.
+     */
+    void recoverExcluded() throws RepositoryException {
+        for (Map.Entry<String, String> entry : filteredNodes.entrySet()) {
+            String targetPath = entry.getKey();
+            ensureFilteredParent(targetPath.substring(0, targetPath.lastIndexOf('/')));
+            if (session.nodeExists(targetPath)) {
+                throw new RepositoryException("Excluded node was unexpectedly imported at " + targetPath);
+            }
+            session.move(entry.getValue(), targetPath);
+        }
+        if (tmpNode != null) {
+            tmpNode.remove();
+            tmpNode = null;
+        }
+        filteredNodes.clear();
+        filteredParents.clear();
+    }
+
+    private Node ensureFilteredParent(String targetPath) throws RepositoryException {
+        if (session.nodeExists(targetPath)) {
+            return session.getNode(targetPath);
+        }
+        String[] types = filteredParents.get(targetPath);
+        if (types == null) {
+            throw new RepositoryException("Missing replacement parent at " + targetPath);
+        }
+        int slash = targetPath.lastIndexOf('/');
+        Node parent = ensureFilteredParent(targetPath.substring(0, slash));
+        Node node = parent.addNode(targetPath.substring(slash + 1), types[0]);
+        for (int i = 1; i < types.length; i++) {
+            node.addMixin(types[i]);
+        }
+        return node;
     }
 
     /**

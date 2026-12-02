@@ -38,6 +38,7 @@ import org.apache.jackrabbit.spi.commons.conversion.DefaultNamePathResolver;
 import org.apache.jackrabbit.spi.commons.conversion.NamePathResolver;
 import org.apache.jackrabbit.spi.commons.name.NameFactoryImpl;
 import org.apache.jackrabbit.vault.fs.api.ImportMode;
+import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
 import org.apache.jackrabbit.vault.fs.spi.impl.jcr20.JackrabbitACLManagement;
 import org.apache.jackrabbit.vault.util.DocViewNode2;
 import org.apache.jackrabbit.vault.util.DocViewProperty2;
@@ -72,6 +73,8 @@ public class JcrSysViewTransformer implements DocViewAdapter {
      * temporary recovery helper when 'rescuing' the child nodes
      */
     private NodeStash recovery;
+
+    private NodeStash excludedRecovery;
 
     private Name rootName;
 
@@ -141,6 +144,15 @@ public class JcrSysViewTransformer implements DocViewAdapter {
             handler.endDocument();
         } catch (SAXException e) {
             throw new InvalidSerializedDataException("Invalid sysview", e);
+        }
+
+        if (excludedRecovery != null) {
+            try {
+                excludedRecovery.recoverExcluded();
+                excludedRecovery = null;
+            } catch (RepositoryException e) {
+                throw new InvalidSerializedDataException("Cannot restore excluded authorizable descendants", e);
+            }
         }
 
         // Apply previously skipped binary reference properties
@@ -288,6 +300,15 @@ public class JcrSysViewTransformer implements DocViewAdapter {
 
     public JcrSysViewTransformer excludeNode(Name name) {
         excludedNodeNames.add(name);
+        return this;
+    }
+
+    JcrSysViewTransformer preserveExcluded(Node existing, WorkspaceFilter filter, String targetPath)
+            throws RepositoryException {
+        excludedRecovery = new NodeStash(existing.getSession(), existing.getPath())
+                .excludeName("rep:cache")
+                .excludeName(".tokens");
+        excludedRecovery.stashExcluded(filter, targetPath);
         return this;
     }
 }

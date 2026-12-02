@@ -21,6 +21,7 @@ package org.apache.jackrabbit.vault.packaging.integration;
 import javax.jcr.Node;
 import javax.jcr.Property;
 import javax.jcr.RepositoryException;
+import javax.jcr.Session;
 import javax.jcr.SimpleCredentials;
 import javax.jcr.nodetype.NodeType;
 
@@ -33,11 +34,13 @@ import org.apache.jackrabbit.api.security.user.Authorizable;
 import org.apache.jackrabbit.api.security.user.Group;
 import org.apache.jackrabbit.api.security.user.User;
 import org.apache.jackrabbit.api.security.user.UserManager;
+import org.apache.jackrabbit.commons.jackrabbit.authorization.AccessControlUtils;
 import org.apache.jackrabbit.util.Text;
 import org.apache.jackrabbit.vault.fs.api.ImportMode;
 import org.apache.jackrabbit.vault.fs.api.PathFilterSet;
 import org.apache.jackrabbit.vault.fs.config.DefaultMetaInf;
 import org.apache.jackrabbit.vault.fs.config.DefaultWorkspaceFilter;
+import org.apache.jackrabbit.vault.fs.filter.DefaultPathFilter;
 import org.apache.jackrabbit.vault.fs.io.AccessControlHandling;
 import org.apache.jackrabbit.vault.fs.io.ImportOptions;
 import org.apache.jackrabbit.vault.packaging.ExportOptions;
@@ -65,6 +68,183 @@ public class UserContentPackageIT extends IntegrationTestBase {
     private static final String NAME_PROFILE_NODE = "profile";
     private static final String NAME_PROFILE_PICTURE_NODE = "profile/picture.txt";
     private static final String NAME_PROFILE_PRIVATE_NODE = "profile_private";
+
+    @Test
+    public void replaceUserPreservesExcludedChild() throws Exception {
+        replacePreservingExcluded(false, false, false);
+        replacePreservingExcluded(false, false, true);
+    }
+
+    @Test
+    public void replaceMovedUserPreservesExcludedChild() throws Exception {
+        replacePreservingExcluded(false, true, false);
+        replacePreservingExcluded(false, true, true);
+    }
+
+    @Test
+    public void replaceSystemUserPreservesExcludedChild() throws Exception {
+        Assume.assumeTrue(isOak());
+        replacePreservingExcluded(true, false, false);
+        replacePreservingExcluded(true, false, true);
+    }
+
+    @Test
+    public void replaceMovedSystemUserPreservesExcludedChild() throws Exception {
+        Assume.assumeTrue(isOak());
+        replacePreservingExcluded(true, true, false);
+        replacePreservingExcluded(true, true, true);
+    }
+
+    private void replacePreservingExcluded(boolean system, boolean moved, boolean excludeSubtree) throws Exception {
+        UserManager mgr = ((JackrabbitSession) admin).getUserManager();
+        String id = ID_TEST_USER_A + "-" + system + "-" + moved + "-" + excludeSubtree;
+        User user = system ? mgr.createSystemUser(id, "system/test") : mgr.createUser(id, ID_TEST_PASSWORD);
+        String sourcePath = user.getPath();
+        Node source = admin.getNode(sourcePath);
+        source.setProperty("userProperty", "source");
+        source.addNode("profile", "nt:unstructured").setProperty("value", "source");
+        if (excludeSubtree) {
+            source.addNode("local", "nt:folder");
+        }
+        admin.save();
+
+        DefaultWorkspaceFilter filter = new DefaultWorkspaceFilter();
+        PathFilterSet set = new PathFilterSet(sourcePath);
+        set.addExclude(new DefaultPathFilter(sourcePath + "/local" + (excludeSubtree ? "(/.*)?" : "")));
+        set.addExclude(new DefaultPathFilter(sourcePath + "/rep:cache(/.*)?"));
+        set.addExclude(new DefaultPathFilter(sourcePath + "/.tokens(/.*)?"));
+        filter.add(set);
+        File file = createPackage("test", id, filter);
+        try {
+            if (moved) {
+                admin.move(sourcePath, sourcePath + "_moved");
+            }
+            String oldPath = mgr.getAuthorizable(id).getPath();
+            Node target = admin.getNode(oldPath);
+            target.setProperty("obsolete", "target");
+            target.getNode("profile").setProperty("value", "target");
+            target.getNode("profile").setProperty("obsolete", "target");
+            target.addNode("removed", "nt:unstructured");
+            if (!system) {
+                target.addNode(".tokens", "nt:unstructured");
+            }
+            Node local = target.hasNode("local") ? target.getNode("local") : target.addNode("local", "nt:folder");
+            local.addMixin("mix:referenceable");
+            String localId = local.getIdentifier();
+            Node data = local.addNode("data", "nt:folder");
+            data.addMixin("mix:title");
+            data.setProperty("jcr:title", "target-only");
+            AccessControlUtils.addAccessControlEntry(
+                    admin, local.getPath(), user.getPrincipal(), new String[] {"jcr:read"}, true);
+            AccessControlUtils.addAccessControlEntry(
+                    admin, oldPath, user.getPrincipal(), new String[] {"jcr:read"}, true);
+            User reader = mgr.createUser(id + "-reader", ID_TEST_PASSWORD);
+            AccessControlUtils.addAccessControlEntry(
+                    admin, local.getPath(), reader.getPrincipal(), new String[] {"jcr:read"}, true);
+            if (!system && isOak()) {
+                Group group = mgr.createGroup(id + "-group");
+                group.addMember(user);
+            }
+            admin.save();
+            if (!system && isOak()) {
+                repository
+                        .login(new SimpleCredentials(id, ID_TEST_PASSWORD.toCharArray()))
+                        .logout();
+                admin.refresh(false);
+                assertNodeExists(oldPath + "/rep:cache");
+            }
+
+            try (JcrPackage pack = packMgr.upload(file, true, true, null)) {
+                ImportOptions options = getDefaultOptions();
+                options.setImportMode(ImportMode.REPLACE);
+                options.setAccessControlHandling(AccessControlHandling.OVERWRITE);
+                options.setStrict(true);
+                pack.install(options);
+                String resultPath = mgr.getAuthorizable(id).getPath();
+                assertEquals(sourcePath, resultPath);
+                assertProperty(resultPath + "/userProperty", "source");
+                assertProperty(resultPath + "/profile/value", "source");
+                assertPropertyMissing(resultPath + "/obsolete");
+                assertPropertyMissing(resultPath + "/profile/obsolete");
+                assertNodeMissing(resultPath + "/removed");
+                assertNodeMissing(resultPath + "/.tokens");
+                assertNodeMissing(resultPath + "/rep:cache");
+                assertProperty(resultPath + "/local/data/jcr:title", "target-only");
+                Session readSession =
+                        repository.login(new SimpleCredentials(id + "-reader", ID_TEST_PASSWORD.toCharArray()));
+                try {
+                    assertEquals(
+                            "target-only",
+                            readSession
+                                    .getProperty(resultPath + "/local/data/jcr:title")
+                                    .getString());
+                } finally {
+                    readSession.logout();
+                }
+                assertEquals(localId, admin.getNode(resultPath + "/local").getIdentifier());
+                assertPermission(resultPath + "/local", true, new String[] {"jcr:read"}, id, null);
+                assertPermissionMissing(resultPath, true, new String[] {"jcr:read"}, id, null);
+                if (moved) {
+                    assertNodeMissing(oldPath);
+                }
+                // Repeated replacement must neither discard nor duplicate the excluded subtree.
+                pack.install(options);
+                assertEquals(localId, admin.getNode(resultPath + "/local").getIdentifier());
+                assertProperty(resultPath + "/local/data/jcr:title", "target-only");
+            }
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    public void replaceUserPreservesNestedExcludedChildBelowOmittedParent() throws Exception {
+        UserManager mgr = ((JackrabbitSession) admin).getUserManager();
+        User user = mgr.createUser(ID_TEST_USER_A, ID_TEST_PASSWORD);
+        String path = user.getPath();
+        admin.save();
+        DefaultWorkspaceFilter filter = new DefaultWorkspaceFilter();
+        PathFilterSet set = new PathFilterSet(path);
+        set.addExclude(new DefaultPathFilter(path + "/profile/local(/.*)?"));
+        filter.add(set);
+        File file = createPackage("test", "nested", filter);
+        try {
+            Node profile = admin.getNode(path).addNode("profile", "nt:unstructured");
+            profile.setProperty("obsolete", "target");
+            profile.addNode("removed", "nt:unstructured");
+            Node data = profile.addNode("local", "nt:folder").addNode("data", "nt:folder");
+            data.addMixin("mix:title");
+            data.setProperty("jcr:title", "target-only");
+            admin.save();
+            try (JcrPackage pack = packMgr.upload(file, true, true, null)) {
+                pack.install(getDefaultOptions());
+            }
+            assertProperty(path + "/profile/local/data/jcr:title", "target-only");
+            assertPropertyMissing(path + "/profile/obsolete");
+            assertNodeMissing(path + "/profile/removed");
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    public void replaceUserDeletesIncludedChildAbsentFromPackage() throws Exception {
+        UserManager mgr = ((JackrabbitSession) admin).getUserManager();
+        User user = mgr.createUser(ID_TEST_USER_A, ID_TEST_PASSWORD);
+        String path = user.getPath();
+        admin.save();
+        File file = createPackage("test", "included", path);
+        try {
+            admin.getNode(path).addNode("local", "nt:folder");
+            admin.save();
+            try (JcrPackage pack = packMgr.upload(file, true, true, null)) {
+                pack.install(getDefaultOptions());
+            }
+            assertNodeMissing(path + "/local");
+        } finally {
+            file.delete();
+        }
+    }
 
     @Test
     public void installUserA() throws RepositoryException, IOException, PackageException {
@@ -508,13 +688,17 @@ public class UserContentPackageIT extends IntegrationTestBase {
 
     private File createPackage(String group, String name, String... paths)
             throws RepositoryException, IOException, PackageException {
-        ExportOptions opts = new ExportOptions();
-        DefaultMetaInf inf = new DefaultMetaInf();
         DefaultWorkspaceFilter filter = new DefaultWorkspaceFilter();
         for (String path : paths) {
             filter.add(new PathFilterSet(path));
         }
+        return createPackage(group, name, filter);
+    }
 
+    private File createPackage(String group, String name, DefaultWorkspaceFilter filter)
+            throws RepositoryException, IOException, PackageException {
+        ExportOptions opts = new ExportOptions();
+        DefaultMetaInf inf = new DefaultMetaInf();
         inf.setFilter(filter);
         Properties props = new Properties();
         props.setProperty(VaultPackage.NAME_GROUP, group);

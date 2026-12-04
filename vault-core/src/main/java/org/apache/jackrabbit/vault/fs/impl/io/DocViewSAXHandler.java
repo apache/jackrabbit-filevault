@@ -150,6 +150,7 @@ public class DocViewSAXHandler extends RejectingEntityDefaultHandler implements 
     private final String rootNodePath;
 
     private final Deque<DocViewNode2> nodeStack;
+
     /** absolute repository path of the node which is currently parsed */
     private String currentPath;
 

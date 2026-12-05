@@ -900,11 +900,10 @@ public class DocViewImporter implements DocViewParserHandler {
                 break;
 
             case REPLACE:
-                // just replace the entire subtree for now.
                 log.trace("Authorizable element detected. starting sysview transformation {}", newPath);
                 stack = stack.push();
-                // the principal ACLs are automatically restored by the JcrSysViewTransformer (depending on aclHandling)
-                stack.adapter = new JcrSysViewTransformer(node, mode, keepAcPolicies);
+                stack.adapter = new JcrSysViewTransformer(node, mode, keepAcPolicies)
+                        .preserveExcluded(authNode, wspFilter, newPath);
                 stack.adapter.startNode(docViewNode);
                 importInfo.onReplaced(oldPath);
                 importInfo.onAuthorizableCreated(id);

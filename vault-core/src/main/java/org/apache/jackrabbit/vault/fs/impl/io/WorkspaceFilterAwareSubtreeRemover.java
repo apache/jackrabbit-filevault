@@ -39,6 +39,15 @@ public class WorkspaceFilterAwareSubtreeRemover {
         this.filter = filter;
     }
 
+    /**
+     * Removes the given node and its subtree, while respecting the workspace filter.
+     * If a node is fully covered by the filter, it will be removed directly. Otherwise, only the children that are
+     * covered by the filter will be removed.
+     * Non-empty (i.e. non-leaf) nodes are always kept.
+     *
+     * @param node the node to remove
+     * @throws RepositoryException if an error occurs while removing nodes
+     */
     void remove(Node node) throws RepositoryException {
         // if the node is fully covered, then we can remove it directly, otherwise we need to traverse the subtree and
         // remove only the children that are covered by the filter

@@ -21,6 +21,10 @@ package org.apache.jackrabbit.vault.fs.impl.io;
 import javax.jcr.Node;
 import javax.jcr.RepositoryException;
 
+import java.util.Collection;
+import java.util.HashSet;
+
+import org.apache.jackrabbit.commons.JcrUtils;
 import org.apache.jackrabbit.vault.fs.api.ImportInfo;
 import org.apache.jackrabbit.vault.fs.api.PathMapping;
 import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
@@ -45,30 +49,23 @@ public class WorkspaceFilterAwareSubtreeRemover {
      * If a node is fully covered by the filter, it will be removed directly. Otherwise, only the children that are
      * covered by the filter will be removed.
      * Non-empty (i.e. non-leaf) nodes are always kept.
+     * Protected nodes are removed along with their parent node, and are not removed directly.
      *
      * @param node the node to remove
      * @
      * @throws RepositoryException if an error occurs while removing nodes
      */
-    void remove(Node node, PathMapping pathMapping) throws RepositoryException {
+    void removeSubtree(Node node, PathMapping pathMapping) throws RepositoryException {
         // if the node is fully covered, then we can remove it directly, otherwise we need to traverse the subtree and
         // remove only the children that are covered by the filter
         String path = pathMapping.map(node.getPath());
         if (filter.containsFullSubtree(path)) {
-            removeAndNotify(node);
+            removeAndNotify(node, true);
             return;
         }
-        WorkspaceFilterAwareNodeVisitor visitor = new WorkspaceFilterAwareNodeVisitor(filter, pathMapping, n -> {
-            try {
-                // only if node has no children left, we can safely remove it
-                if (n.hasNodes()) {
-                    return;
-                }
-                removeAndNotify(n);
-            } catch (RepositoryException e) {
-                throw new UncheckedRepositoryException(e);
-            }
-        });
+        Collection<String> pathsOfNodesToRemoveWithParent = new HashSet<>();
+        WorkspaceFilterAwareNodeVisitor visitor = new WorkspaceFilterAwareNodeVisitor(
+                filter, pathMapping, (n, depth) -> checkAndRemove(n, depth, pathsOfNodesToRemoveWithParent));
         try {
             visitor.visit(node);
         } catch (UncheckedRepositoryException e) {
@@ -76,9 +73,35 @@ public class WorkspaceFilterAwareSubtreeRemover {
         }
     }
 
-    private void removeAndNotify(Node node) throws RepositoryException {
+    private void checkAndRemove(Node node, Integer depth, Collection<String> pathsOfNodesToRemoveWithParent) {
+        try {
+            // only if node has no children or only children supposed to be removed with parent (protected nodes) we can
+            // remove it, otherwise we need to keep it
+            if (node.hasNodes()) {
+                for (Node child : JcrUtils.getChildNodes(node)) {
+                    if (!pathsOfNodesToRemoveWithParent.contains(child.getPath())) {
+                        return;
+                    }
+                }
+            }
+            if (!removeAndNotify(node, depth == 0)) {
+                pathsOfNodesToRemoveWithParent.add(node.getPath());
+            }
+        } catch (RepositoryException e) {
+            throw new UncheckedRepositoryException(e);
+        }
+    }
+
+    private boolean removeAndNotify(Node node, boolean isRoot) throws RepositoryException {
         String path = node.getPath();
+        // try to delete protected nodes along with their parent node, otherwise we will get a
+        // ConstraintViolationException
+        if (node.getDefinition().isProtected() && !isRoot) {
+            // remove along with the parent node
+            return false;
+        }
         node.remove();
         importInfo.onDeleted(path);
+        return true;
     }
 }

@@ -22,7 +22,7 @@ import javax.jcr.Node;
 import javax.jcr.Property;
 import javax.jcr.RepositoryException;
 
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 import org.apache.jackrabbit.commons.predicate.Predicate;
 import org.apache.jackrabbit.commons.visitor.FilteringItemVisitor;
@@ -39,16 +39,17 @@ import org.apache.jackrabbit.vault.util.UncheckedRepositoryException;
 public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
 
     private final WorkspaceFilter filter;
-    private final Consumer<Node> nodeConsumer;
+    private final BiConsumer<Node, Integer> nodeConsumer;
     private final PathMapping pathMapping;
 
     /**
      * Creates a new visitor that will traverse the subtree below the given root node and call the given consumer for each node that is included by the given workspace filter.
      * @param filter the workspace filter to use for determining whether a node is included or not
      * @param pathMapping the path mapping to use for mapping node paths before checking against the filter, the src path is the new path and the target path is the original path, this is necessary to ensure that the filter is applied to the correct paths when removing nodes
-     * @param nodeConsumer the consumer to call for each included node
+     * @param nodeConsumer the consumer to call for each included node, the first argument is the node, the second argument is the depth of the node in the subtree (0 for the root node, 1 for its children, etc.)
      */
-    WorkspaceFilterAwareNodeVisitor(WorkspaceFilter filter, PathMapping pathMapping, Consumer<Node> nodeConsumer) {
+    WorkspaceFilterAwareNodeVisitor(
+            WorkspaceFilter filter, PathMapping pathMapping, BiConsumer<Node, Integer> nodeConsumer) {
         this.filter = filter;
         this.pathMapping = pathMapping;
         this.nodeConsumer = nodeConsumer;
@@ -62,7 +63,7 @@ public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
 
     @Override
     protected void leaving(Node node, int level) throws RepositoryException {
-        nodeConsumer.accept(node);
+        nodeConsumer.accept(node, level);
     }
 
     @Override

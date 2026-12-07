@@ -591,7 +591,7 @@ public class DocViewImporter implements DocViewParserHandler {
 
                             if (shouldRemoveChild) {
                                 stashPrincipalAcls(child);
-                                subtreeRemover.remove(child, importInfo.getRemapped());
+                                subtreeRemover.removeSubtree(child, importInfo.getRemapped());
                             }
                         }
                     }

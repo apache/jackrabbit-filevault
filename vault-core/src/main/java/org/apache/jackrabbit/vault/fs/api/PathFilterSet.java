@@ -115,8 +115,9 @@ public class PathFilterSet extends FilterSet<PathFilter> {
      * @param path
      * @return {@code true} if this set for sure contains the path and all its descendants. It may return false negatives, but never false positives. In case {@code false} is returned,
      * the caller should use {@link #contains(String)} for each node/property path individually. Otherwise it can safely assume that the path and all its descendants are included in this filter set.
+     * @since 4.4.0
      */
-    public boolean containsFullSubtree(@NotNull String path) {
+    public boolean containsCompleteSubtree(@NotNull String path) {
         if (!contains(path)) {
             return false;
         }

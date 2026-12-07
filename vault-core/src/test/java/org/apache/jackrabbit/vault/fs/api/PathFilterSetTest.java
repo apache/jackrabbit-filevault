@@ -28,36 +28,36 @@ import static org.junit.Assert.assertTrue;
 public class PathFilterSetTest {
 
     @Test
-    public void testContainsFullSubtreeEmptyEntries() {
+    public void testContainsCompleteSubtreeEmptyEntries() {
         PathFilterSet set = new PathFilterSet("/content");
 
-        assertTrue(set.containsFullSubtree("/content/site"));
-        assertFalse(set.containsFullSubtree("/apps"));
+        assertTrue(set.containsCompleteSubtree("/content/site"));
+        assertFalse(set.containsCompleteSubtree("/apps"));
     }
 
     @Test
-    public void testContainsFullSubtreeWithFirstExclude() throws ConfigurationException {
+    public void testContainsCompleteSubtreeWithFirstExclude() throws ConfigurationException {
         PathFilterSet set = new PathFilterSet("/content");
         set.addExclude(new DefaultPathFilter(".*\\.gif"));
 
-        assertFalse(set.containsFullSubtree("/content/site"));
+        assertFalse(set.containsCompleteSubtree("/content/site"));
     }
 
     @Test
-    public void testContainsFullSubtreeWithFirstInclude() throws ConfigurationException {
+    public void testContainsCompleteSubtreeWithFirstInclude() throws ConfigurationException {
         PathFilterSet set = new PathFilterSet("/content");
         // implicit exclude for all other descendants of /content, so full subtree inclusion is not guaranteed
         set.addInclude(new DefaultPathFilter(".*\\.gif"));
 
-        assertFalse(set.containsFullSubtree("/content"));
+        assertFalse(set.containsCompleteSubtree("/content"));
     }
 
     @Test
-    public void testContainsFullSubtreeIncludeAllButLaterExclude() throws ConfigurationException {
+    public void testContainsCompleteSubtreeIncludeAllButLaterExclude() throws ConfigurationException {
         PathFilterSet set = new PathFilterSet("/content");
         set.addInclude(new DefaultPathFilter("/content/public(/.*)?"));
         set.addExclude(new DefaultPathFilter("/content/private(/.*)?"));
 
-        assertFalse(set.containsFullSubtree("/content"));
+        assertFalse(set.containsCompleteSubtree("/content"));
     }
 }

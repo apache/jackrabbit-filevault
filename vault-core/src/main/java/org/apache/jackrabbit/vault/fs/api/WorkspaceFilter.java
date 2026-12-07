@@ -88,7 +88,7 @@ public interface WorkspaceFilter extends Dumpable {
      * It returns {@code true} if the first filter covering this path has neither include nor exclude entries and
      * there is no global ignore set.
      * <p>
-     * If {@link #containsFullSubtree(String)} returns {@code true} for one path,
+     * If {@link #containsCompleteSubtree(String)} returns {@code true} for one path,
      * also {@link #contains(String)} would return {@code true} for the same path,
      * but not vice-versa.
      *
@@ -97,7 +97,7 @@ public interface WorkspaceFilter extends Dumpable {
      * the caller should check each node via {@link #contains(String)} individually. Otherwise it can safely assume that the path and all its descendants are included in this filter set.
      * @since 4.4.0
      */
-    boolean containsFullSubtree(String path);
+    boolean containsCompleteSubtree(String path);
 
     /**
      * Checks if the given node path is covered in this workspace filter.

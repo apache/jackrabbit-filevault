@@ -52,14 +52,14 @@ public class WorkspaceFilterAwareSubtreeRemover {
      * Protected nodes are removed along with their parent node, and are not removed directly.
      *
      * @param node the node to remove
-     * @
+     * @param pathMapping the path mapping to use for mapping node paths before checking against the filter, the src path is the new path and the target path is the original path, this is necessary to ensure that the filter is applied to the correct paths when removing nodes
      * @throws RepositoryException if an error occurs while removing nodes
      */
     void removeSubtree(Node node, PathMapping pathMapping) throws RepositoryException {
         // if the node is fully covered, then we can remove it directly, otherwise we need to traverse the subtree and
         // remove only the children that are covered by the filter
         String path = pathMapping.map(node.getPath());
-        if (filter.containsFullSubtree(path)) {
+        if (filter.containsCompleteSubtree(path)) {
             removeAndNotify(node, true);
             return;
         }

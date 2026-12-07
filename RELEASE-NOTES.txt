@@ -1,4 +1,4 @@
-Release Notes -- Apache Jackrabbit FileVault -- Version 4.3.0
+Release Notes -- Apache Jackrabbit FileVault -- Version 4.3.1
 
 Introduction
 ------------
@@ -8,6 +8,30 @@ create portable packages of repository content.
 
 The Vault Command Line Interface aka "vlt" provides a subversion like
 utility to work and develop with repository content.
+
+Changes in Jackrabbit FileVault 4.3.1
+--------------------------------------
+
+Release Notes - Jackrabbit FileVault - Version 4.3.1
+This version requires Java 11 or above
+The OSGi bundles depend on Jackrabbit 2.20.18+ (JCR Commons, SPI, SPI Commons), Oak JR API 1.22.4+, Commons IO 2.18+, Commons Collections 4.5+ and SLF4J 1.7+
+
+Bug
+    [JCRVLT-845] - jackrabbit-filter validator does not evaluate filter.xml in the same way that the importer does (only consider first matching root)
+    [JCRVLT-871] - Authorization for RCP servlet
+    [JCRVLT-877] - Strengthen Remote File Name Validation
+    [JCRVLT-885] - reject duplicate zip entry names in all archive implementations
+    [JCRVLT-886] - Distinguish repository names from artifact markers
+    [JCRVLT-887] - reject path-traversal names in .vlt control metadata
+
+Improvement
+    [JCRVLT-873] - Add package id validator
+
+Task
+    [JCRVLT-875] - Remove copy of Jackrabbit's name parser
+    [JCRVLT-876] - Harden path validation and containment in FSPackageRegistry and FSInstallStateCache
+
+
 
 Changes in Jackrabbit FileVault 4.3.0
 --------------------------------------

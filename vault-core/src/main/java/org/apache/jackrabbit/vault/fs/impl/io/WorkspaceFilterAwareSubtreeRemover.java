@@ -22,6 +22,7 @@ import javax.jcr.Node;
 import javax.jcr.RepositoryException;
 
 import org.apache.jackrabbit.vault.fs.api.ImportInfo;
+import org.apache.jackrabbit.vault.fs.api.PathMapping;
 import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
 import org.apache.jackrabbit.vault.util.UncheckedRepositoryException;
 
@@ -34,7 +35,7 @@ public class WorkspaceFilterAwareSubtreeRemover {
     private final ImportInfo importInfo;
     private final WorkspaceFilter filter;
 
-    public WorkspaceFilterAwareSubtreeRemover(ImportInfo importInfo, WorkspaceFilter filter) {
+    public WorkspaceFilterAwareSubtreeRemover(ImportInfoImpl importInfo, WorkspaceFilter filter) {
         this.importInfo = importInfo;
         this.filter = filter;
     }
@@ -46,17 +47,18 @@ public class WorkspaceFilterAwareSubtreeRemover {
      * Non-empty (i.e. non-leaf) nodes are always kept.
      *
      * @param node the node to remove
+     * @
      * @throws RepositoryException if an error occurs while removing nodes
      */
-    void remove(Node node) throws RepositoryException {
+    void remove(Node node, PathMapping pathMapping) throws RepositoryException {
         // if the node is fully covered, then we can remove it directly, otherwise we need to traverse the subtree and
         // remove only the children that are covered by the filter
-        String path = node.getPath();
+        String path = pathMapping.map(node.getPath());
         if (filter.containsFullSubtree(path)) {
             removeAndNotify(node);
             return;
         }
-        WorkspaceFilterAwareNodeVisitor visitor = new WorkspaceFilterAwareNodeVisitor(filter, n -> {
+        WorkspaceFilterAwareNodeVisitor visitor = new WorkspaceFilterAwareNodeVisitor(filter, pathMapping, n -> {
             try {
                 // only if node has no children left, we can safely remove it
                 if (n.hasNodes()) {

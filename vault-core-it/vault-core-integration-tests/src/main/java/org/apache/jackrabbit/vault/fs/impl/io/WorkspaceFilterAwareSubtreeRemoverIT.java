@@ -18,23 +18,24 @@
  */
 package org.apache.jackrabbit.vault.fs.impl.io;
 
-import javax.jcr.Node;
-import javax.jcr.RepositoryException;
+import static org.junit.Assert.assertEquals;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
-import org.apache.jackrabbit.vault.fs.api.ImportInfo;
+import javax.jcr.Node;
+import javax.jcr.RepositoryException;
+
+import org.apache.jackrabbit.vault.fs.api.ImportInfo.Type;
+import org.apache.jackrabbit.vault.fs.api.MultiPathMapping;
+import org.apache.jackrabbit.vault.fs.api.PathMapping;
 import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
 import org.apache.jackrabbit.vault.fs.config.ConfigurationException;
 import org.apache.jackrabbit.vault.fs.config.DefaultWorkspaceFilter;
 import org.apache.jackrabbit.vault.packaging.integration.IntegrationTestBase;
 import org.junit.Test;
-
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
  * Integration tests for subtree removals with and without full filter coverage.
@@ -48,18 +49,18 @@ public class WorkspaceFilterAwareSubtreeRemoverIT extends IntegrationTestBase {
                 + "<workspaceFilter version=\"1.0\">"
                 + "  <filter root=\"/tmp\"/>"
                 + "</workspaceFilter>");
-        ImportInfo importInfo = mock(ImportInfo.class);
+        ImportInfoImpl importInfo = new ImportInfoImpl();
 
         assertNodeExists("/tmp/foo/bar/tobi");
         assertNodeExists("/tmp/foo/bar/tom");
 
         WorkspaceFilterAwareSubtreeRemover remover = new WorkspaceFilterAwareSubtreeRemover(importInfo, filter);
-        remover.remove(admin.getNode("/tmp"));
+        remover.remove(admin.getNode("/tmp"), PathMapping.IDENTITY);
         admin.save();
 
         assertNodeMissing("/tmp");
-        verify(importInfo).onDeleted("/tmp");
-        verifyNoMoreInteractions(importInfo);
+        assertEquals(Set.of("/tmp"), importInfo.getModifications().keySet());
+        assertEquals(Type.DEL, importInfo.getModifications().firstEntry().getValue());
     }
 
     @Test
@@ -72,13 +73,13 @@ public class WorkspaceFilterAwareSubtreeRemoverIT extends IntegrationTestBase {
                 + "    <exclude pattern=\"/tmp/foo/bar/tobi(/.*)?\"/>"
                 + "  </filter>"
                 + "</workspaceFilter>");
-        ImportInfo importInfo = mock(ImportInfo.class);
+        ImportInfoImpl importInfo = new ImportInfoImpl();
 
         assertNodeExists("/tmp/foo/bar/tobi");
         assertNodeExists("/tmp/foo/bar/tom");
 
         WorkspaceFilterAwareSubtreeRemover remover = new WorkspaceFilterAwareSubtreeRemover(importInfo, filter);
-        remover.remove(admin.getNode("/tmp"));
+        remover.remove(admin.getNode("/tmp"), PathMapping.IDENTITY);
         admin.save();
 
         assertNodeExists("/tmp");
@@ -86,8 +87,61 @@ public class WorkspaceFilterAwareSubtreeRemoverIT extends IntegrationTestBase {
         assertNodeExists("/tmp/foo/bar");
         assertNodeExists("/tmp/foo/bar/tobi");
         assertNodeMissing("/tmp/foo/bar/tom");
-        verify(importInfo).onDeleted("/tmp/foo/bar/tom");
-        verifyNoMoreInteractions(importInfo);
+
+        assertEquals(Set.of("/tmp/foo/bar/tom"), importInfo.getModifications().keySet());
+        assertEquals(Type.DEL, importInfo.getModifications().firstEntry().getValue());
+    }
+
+    @Test
+    public void testFullSubtreeRemovalWithRemappedPath()
+            throws IOException, RepositoryException, ConfigurationException {
+        createTmpSubtree();
+        WorkspaceFilter filter = loadFilter("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<workspaceFilter version=\"1.0\">"
+                + "  <filter root=\"/tmp\"/>"
+                + "</workspaceFilter>");
+        ImportInfoImpl importInfo = new ImportInfoImpl();
+        admin.move("/tmp", "/testroot");
+        importInfo.onRemapped("/testroot", "/tmp");
+
+        WorkspaceFilterAwareSubtreeRemover remover = new WorkspaceFilterAwareSubtreeRemover(importInfo, filter);
+        PathMapping pathMapping = new MultiPathMapping().link("/testroot", "/tmp");
+        remover.remove(admin.getNode("/testroot"), pathMapping);
+        admin.save();
+
+        assertNodeMissing("/testroot");
+        assertEquals(Set.of("/testroot"), importInfo.getModifications().keySet());
+        assertEquals(Type.DEL, importInfo.getModifications().firstEntry().getValue());
+    }
+
+    @Test
+    public void testExcludedParentKeepsChildNode()
+            throws IOException, RepositoryException, ConfigurationException {
+        createTmpSubtree();
+        createExcludedFileNodeWithMandatoryChild();
+
+        WorkspaceFilter filter = loadFilter("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<workspaceFilter version=\"1.0\">"
+                + "  <filter root=\"/tmp\">"
+                + "    <exclude pattern=\"/tmp/excludedFile\"/>"
+                + "  </filter>"
+                + "</workspaceFilter>");
+        ImportInfoImpl importInfo = new ImportInfoImpl();
+
+        WorkspaceFilterAwareSubtreeRemover remover = new WorkspaceFilterAwareSubtreeRemover(importInfo, filter);
+        remover.remove(admin.getNode("/tmp"), PathMapping.IDENTITY);
+        admin.save();
+
+        assertNodeExists("/tmp");
+        assertNodeExists("/tmp/excludedFile");
+        assertNodeExists("/tmp/excludedFile/jcr:content");
+        assertNodeMissing("/tmp/foo");
+
+        assertEquals(
+                Set.of("/tmp/foo/bar/tobi", "/tmp/foo/bar/tom"),
+                importInfo.getModifications().keySet());
+        assertEquals(Type.DEL, importInfo.getModifications().get("/tmp/foo/bar/tobi"));
+        assertEquals(Type.DEL, importInfo.getModifications().get("/tmp/foo/bar/tom"));
     }
 
     private void createTmpSubtree() throws RepositoryException {
@@ -105,5 +159,14 @@ public class WorkspaceFilterAwareSubtreeRemoverIT extends IntegrationTestBase {
             filter.load(stream);
         }
         return filter;
+    }
+
+    private void createExcludedFileNodeWithMandatoryChild() throws RepositoryException {
+        Node file = admin.getNode("/tmp").addNode("excludedFile", "nt:file");
+        Node content = file.addNode("jcr:content", "nt:resource");
+        content.setProperty("jcr:mimeType", "text/plain");
+        content.setProperty("jcr:lastModified", System.currentTimeMillis());
+        content.setProperty("jcr:data", "x");
+        admin.save();
     }
 }

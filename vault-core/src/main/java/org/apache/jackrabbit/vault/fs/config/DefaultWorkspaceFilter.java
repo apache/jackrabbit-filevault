@@ -261,6 +261,7 @@ public class DefaultWorkspaceFilter implements Dumpable, WorkspaceFilter {
         }
         return false;
     }
+
     /**
      * {@inheritDoc}
      */

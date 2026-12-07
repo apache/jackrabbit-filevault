@@ -26,22 +26,33 @@ import java.util.function.Consumer;
 
 import org.apache.jackrabbit.commons.predicate.Predicate;
 import org.apache.jackrabbit.commons.visitor.FilteringItemVisitor;
+import org.apache.jackrabbit.vault.fs.api.PathMapping;
 import org.apache.jackrabbit.vault.fs.api.WorkspaceFilter;
 import org.apache.jackrabbit.vault.util.UncheckedRepositoryException;
 
 /**
  * A breadth-first post-order visitor of nodes below a given root node.
+ * The traversal only visits nodes that are included by the filter, and skips nodes that are excluded by the filter (including their subtrees).
+ * Calls a given consumer for each visited node after all of its children have been visited (post-order).
  * This is particularly handy when removing subtrees, as it ensures that child nodes are removed before their parents.
  */
 public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
 
     private final WorkspaceFilter filter;
     private final Consumer<Node> nodeConsumer;
+    private final PathMapping pathMapping;
 
-    WorkspaceFilterAwareNodeVisitor(WorkspaceFilter filter, Consumer<Node> nodeConsumer) {
+    /**
+     * Creates a new visitor that will traverse the subtree below the given root node and call the given consumer for each node that is included by the given workspace filter.
+     * @param filter the workspace filter to use for determining whether a node is included or not
+     * @param pathMapping the path mapping to use for mapping node paths before checking against the filter, the src path is the new path and the target path is the original path, this is necessary to ensure that the filter is applied to the correct paths when removing nodes
+     * @param nodeConsumer the consumer to call for each included node
+     */
+    WorkspaceFilterAwareNodeVisitor(WorkspaceFilter filter, PathMapping pathMapping, Consumer<Node> nodeConsumer) {
         this.filter = filter;
-        this.setIncludePredicate(new WorkspaceFilterIncludePredicate());
+        this.pathMapping = pathMapping;
         this.nodeConsumer = nodeConsumer;
+        this.setTraversalPredicate(new WorkspaceFilterIncludePredicate());
     }
 
     @Override
@@ -51,7 +62,6 @@ public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
 
     @Override
     protected void leaving(Node node, int level) throws RepositoryException {
-        // only if node has no children left, we can safely remove it, so we only care about the leaving event
         nodeConsumer.accept(node);
     }
 
@@ -63,7 +73,6 @@ public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
     @Override
     protected void leaving(Property property, int level) throws RepositoryException {
         // we don't care about properties, so we don't need to do anything here
-
     }
 
     private final class WorkspaceFilterIncludePredicate implements Predicate {
@@ -73,7 +82,8 @@ public class WorkspaceFilterAwareNodeVisitor extends FilteringItemVisitor {
             if (object instanceof Node) {
                 Node node = (Node) object;
                 try {
-                    if (filter.contains(node.getPath())) {
+                    String path = pathMapping.map(node.getPath());
+                    if (filter.contains(path)) {
                         return true;
                     }
                 } catch (RepositoryException e) {

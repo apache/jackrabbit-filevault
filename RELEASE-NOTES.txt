@@ -1,4 +1,4 @@
-Release Notes -- Apache Jackrabbit FileVault -- Version 3.2.8
+Release Notes -- Apache Jackrabbit FileVault -- Version 3.2.10
 
 Introduction
 ------------
@@ -8,6 +8,33 @@ create portable packages of repository content.
 
 The Vault Command Line Interface aka _vlt_ that provides a subversion like
 utility to work and develop with repository content.
+
+
+Changes in Jackrabbit FileVault 3.2.10
+--------------------------------------
+
+Release Notes - Jackrabbit FileVault - Version 3.2.10
+
+** Bug
+    * [JCRVLT-856] - Install Hooks do not properly validate admin access
+    * [JCRVLT-858] - Prevent persistent writes during dry runs
+    * [JCRVLT-859] - Binary files resembling Docview XML may not survive export/import roundtrip
+    * [JCRVLT-860] - Reject package ids containing "/" or control characters
+    * [JCRVLT-861] - Reject platform names containing traversal characters (.., or /)
+    * [JCRVLT-862] - Restrict "config.xml" includes/excludes to ItemFilter's only
+    * [JCRVLT-871] - Authorization for RCP servlet
+    * [JCRVLT-872] - Fix Jenkins pipeline compatibility on the 3.2.x branch
+    * [JCRVLT-877] - Strengthen Remote File Name Validation
+    * [JCRVLT-885] - reject duplicate zip entry names in all archive implementations
+    * [JCRVLT-886] - Distinguish repository names from artifact markers
+    * [JCRVLT-887] - reject path-traversal names in .vlt control metadata
+
+** Improvement
+    * [JCRVLT-863] - Bump minimum required JR2 version to 2.20.18
+
+** Task
+    * [JCRVLT-875] - Remove copy of Jackrabbit's name parser
+    * [JCRVLT-876] - Harden path validation and containment in FSPackageRegistry and FSInstallStateCache
 
 
 Changes in Jackrabbit FileVault 3.2.8

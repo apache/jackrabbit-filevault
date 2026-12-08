@@ -147,6 +147,26 @@ public class WorkspaceFilterAwareSubtreeRemoverIT extends IntegrationTestBase {
     }
 
     @Test
+    public void testRemoveMandatoryChildNodeFirst() throws IOException, RepositoryException, ConfigurationException {
+        createTmpSubtree();
+        createExcludedFileNodeWithMandatoryChild();
+
+        WorkspaceFilter filter = loadFilter("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<workspaceFilter version=\"1.0\">"
+                + "  <filter root=\"/tmp\">"
+                + "    <exclude pattern=\"/tmp/unused\"/>"
+                + "  </filter>"
+                + "</workspaceFilter>");
+        ImportInfoImpl importInfo = new ImportInfoImpl();
+
+        WorkspaceFilterAwareSubtreeRemover remover = new WorkspaceFilterAwareSubtreeRemover(importInfo, filter);
+        remover.removeSubtree(admin.getNode("/tmp"), PathMapping.IDENTITY);
+        admin.save();
+
+        assertNodeMissing("/tmp");
+    }
+
+    @Test
     public void testProtectedNodeRemoval() throws IOException, RepositoryException, ConfigurationException {
         createTmpSubtree();
         WorkspaceFilter filter = loadFilter("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"

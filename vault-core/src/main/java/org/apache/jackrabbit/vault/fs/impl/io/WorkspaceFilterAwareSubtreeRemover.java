@@ -50,6 +50,7 @@ public class WorkspaceFilterAwareSubtreeRemover {
      * covered by the filter will be removed.
      * Non-empty (i.e. non-leaf) nodes are always kept.
      * Protected nodes are removed along with their parent node, and are not removed directly.
+     * The changes are not persisted to the repository, and the caller is responsible for saving the session after the removal.
      *
      * @param node the node to remove
      * @param pathMapping the path mapping to use for mapping node paths before checking against the filter, the src path is the new path and the target path is the original path, this is necessary to ensure that the filter is applied to the correct paths when removing nodes
@@ -92,6 +93,13 @@ public class WorkspaceFilterAwareSubtreeRemover {
         }
     }
 
+    /**
+     * Removes the given node and notifies the import info about the deletion.
+     * @param node
+     * @param isRoot
+     * @return true if the node was removed, false if it was not removed because it is protected and not the root node (needs to be removed along with its parent)
+     * @throws RepositoryException
+     */
     private boolean removeAndNotify(Node node, boolean isRoot) throws RepositoryException {
         String path = node.getPath();
         // try to delete protected nodes along with their parent node, otherwise we will get a
@@ -100,6 +108,8 @@ public class WorkspaceFilterAwareSubtreeRemover {
             // remove along with the parent node
             return false;
         }
+        // removing a mandatory child node first is no problem in either Oak or Jackrabbit as long as the parent node is
+        // removed in the same session
         node.remove();
         importInfo.onDeleted(path);
         return true;

@@ -250,11 +250,15 @@ public class DefaultWorkspaceFilter implements Dumpable, WorkspaceFilter {
 
     @Override
     public boolean containsCompleteSubtree(String path) {
+        return containsCompleteSubtree(path, nodesFilterSets);
+    }
+
+    protected boolean containsCompleteSubtree(String path, List<PathFilterSet> filterSets) {
         if (globalIgnored != null) {
             // since this is a pattern match, we cannot guarantee the none of the subtree paths matches it
             return false;
         }
-        for (PathFilterSet set : nodesFilterSets) {
+        for (PathFilterSet set : filterSets) {
             if (set.containsCompleteSubtree(path)) {
                 return true;
             }

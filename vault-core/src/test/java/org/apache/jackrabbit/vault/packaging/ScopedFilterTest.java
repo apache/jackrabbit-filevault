@@ -62,4 +62,17 @@ public class ScopedFilterTest {
         assertFalse(filter.contains("/libs/jackrabbit/bar/test"));
         assertTrue(filter.contains("/bar"));
     }
+
+    @Test
+    public void testContainsCompleteSubtree() throws IOException, ConfigurationException {
+        DefaultWorkspaceFilter base = new DefaultWorkspaceFilter();
+        base.load(getClass().getResourceAsStream("../fs/filter/workspacefilters/mixed.xml"));
+
+        ScopedWorkspaceFilter appFilter = ScopedWorkspaceFilter.createApplicationScoped(base);
+        assertTrue(appFilter.containsCompleteSubtree("/apps/myproject/foo"));
+        assertFalse(appFilter.containsCompleteSubtree("/bar"));
+        ScopedWorkspaceFilter contentFilter = ScopedWorkspaceFilter.createContentScoped(base);
+        assertTrue(contentFilter.containsCompleteSubtree("/bar"));
+        assertFalse(contentFilter.containsCompleteSubtree("/apps/myproject/foo"));
+    }
 }

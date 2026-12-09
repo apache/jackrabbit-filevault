@@ -23,14 +23,14 @@
         <groupId>org.apache.jackrabbit.vault</groupId>
         <artifactId>parent</artifactId>
         <relativePath>../parent/pom.xml</relativePath>
-        <version>3.2.9-SNAPSHOT</version>
+        <version>3.2.10</version>
     </parent>
 
     <!-- ====================================================================== -->
     <!-- P R O J E C T  D E S C R I P T I O N                                   -->
     <!-- ====================================================================== -->
     <artifactId>vault-hook-externalclass-test</artifactId>
-    <version>3.2.9-SNAPSHOT</version>
+    <version>3.2.10</version>
     <packaging>jar</packaging>
 
     <name>Apache Jackrabbit FileVault Package Hook Sling Example</name>
@@ -44,7 +44,8 @@
     <scm>
         <connection>scm:git:https://gitbox.apache.org/repos/asf/jackrabbit-filevault.git</connection>
         <developerConnection>scm:git:https://gitbox.apache.org/repos/asf/jackrabbit-filevault.git</developerConnection>
-    </scm>
+      <tag>jackrabbit-filevault-3.2.10</tag>
+  </scm>
 
 
     <!-- ====================================================================== -->
@@ -96,7 +97,7 @@
         <dependency>
             <groupId>org.apache.jackrabbit.vault</groupId>
             <artifactId>org.apache.jackrabbit.vault</artifactId>
-            <version>3.2.9-SNAPSHOT</version>
+            <version>3.2.10</version>
         </dependency>
 
         <!-- JCR Stuff -->

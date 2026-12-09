@@ -15,7 +15,7 @@
  limitations under the License.
 -->
 <assembly>
-    <id>src</id>
+    <id>source-release</id>
     <formats>
         <format>zip</format>
     </formats>
@@ -24,6 +24,8 @@
             <directory>${project.basedir}</directory>
             <outputDirectory></outputDirectory>
             <excludes>
+                <exclude>.git/**</exclude>
+                <exclude>.gitignore</exclude>
                 <exclude>**/target/**</exclude>
             </excludes>
         </fileSet>

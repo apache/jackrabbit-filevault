@@ -23,7 +23,7 @@
         <groupId>org.apache.jackrabbit.vault</groupId>
         <artifactId>parent</artifactId>
         <relativePath>parent/pom.xml</relativePath>
-        <version>3.2.11-SNAPSHOT</version>
+        <version>3.2.10</version>
     </parent>
 
     <!-- ====================================================================== -->
@@ -40,7 +40,7 @@
     <scm>
         <connection>scm:git:https://gitbox.apache.org/repos/asf/jackrabbit-filevault.git</connection>
         <developerConnection>scm:git:https://gitbox.apache.org/repos/asf/jackrabbit-filevault.git</developerConnection>
-      <tag>HEAD</tag>
+      <tag>jackrabbit-filevault-3.2.10</tag>
   </scm>
 
     <!-- ====================================================================== -->

@@ -66,8 +66,10 @@ import org.osgi.annotation.versioning.ProviderType;
 /**
  * A {@link ManagerProvider} which works without an underlying JCR repository.
  * Useful for dealing with namespaces and node types outside the repository context.
+ * @deprecated since 4.4.0, use {@code org.apache.jackrabbit.vault.validation.spi.impl.StandaloneManagerProvider} from vault-validation instead (only internally accessible). For dealing with CND files without a repository, use {@code org.apache.jackrabbit.vault.validation.spi.util.StandaloneCndWriter} instead.
  */
 @ProviderType
+@Deprecated(since = "4.4.0", forRemoval = true)
 public final class StandaloneManagerProvider implements ManagerProvider, NamespaceStorage {
 
     // namespace related helpers

@@ -228,6 +228,7 @@ public class DocViewImporter implements DocViewParserHandler {
     private final boolean isSnsSupported;
 
     private final boolean dryRun;
+    private final WorkspaceFilterAwareSubtreeRemover subtreeRemover;
 
     /**
      * Creates a new importer that will imports the
@@ -317,6 +318,7 @@ public class DocViewImporter implements DocViewParserHandler {
 
         stack = new StackElement(parentNode, parentNode.isNew());
         npResolver = new DefaultNamePathResolver(parentNode.getSession());
+        subtreeRemover = new WorkspaceFilterAwareSubtreeRemover(importInfo, wspFilter);
     }
 
     /**
@@ -589,8 +591,7 @@ public class DocViewImporter implements DocViewParserHandler {
 
                             if (shouldRemoveChild) {
                                 stashPrincipalAcls(child);
-                                importInfo.onDeleted(path);
-                                child.remove();
+                                subtreeRemover.removeSubtree(child, importInfo.getRemapped());
                             }
                         }
                     }

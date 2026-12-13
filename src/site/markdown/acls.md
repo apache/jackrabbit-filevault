@@ -34,7 +34,7 @@ The standard ACLs are stored in a node named `rep:policy` below the node to whic
 Closed User Groups (CUGs)
 -------------------
 
-The CUG ACLs are stored in a node named `cug:policy` below the node to which they apply. They are only supported in Oak.
+The CUG ACLs are stored in a node named `rep:cugPolicy` below the node to which they apply. They are only supported in Oak.
 The detailed format is outlined at <https://jackrabbit.apache.org/oak/docs/security/authorization/cug.html#representation-in-the-repository>.
 
 Principal Based ACLs

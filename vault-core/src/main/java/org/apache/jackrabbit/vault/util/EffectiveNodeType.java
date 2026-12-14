@@ -40,8 +40,8 @@ import org.jetbrains.annotations.Nullable;
 import static javax.jcr.PropertyType.UNDEFINED;
 
 /**
- * Effective node type as defined by <a href="https://docs.adobe.com/content/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.7.6.5%20Effective%20Node%20Type">JCR 2.0, Chapter 3.7.6.5</a>.
- * The order is an implementation detail (compare with <a href="https://docs.adobe.com/content/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.7.7%20Applicable%20Item%20Definition">JCR 2.0, Chapter 3.7.7</a>)
+ * Effective node type as defined by <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.7.6.5%20Effective%20Node%20Type">JCR 2.0, Chapter 3.7.6.5</a>.
+ * The order is an implementation detail (compare with <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.7.7%20Applicable%20Item%20Definition">JCR 2.0, Chapter 3.7.7</a>)
  * but this implementation replicates the logic from Oak:
  * <ol>
  * <li>local before inherited types</li>

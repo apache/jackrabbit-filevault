@@ -43,7 +43,7 @@ public interface DocumentViewXmlValidator extends Validator {
      * Called for the beginning of each new JCR document view node.
      * Deserialization of the node information was already done when this method is called!
      * The node and attribute names have the string representation outlined in {@link Name} (i.e. including the namespace uri in the format <code>{namespaceURI}localPart</code>).
-     * This is also referred to as <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
+     * This is also referred to as <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
      * To construct such names either use {@link NameUtil} or use the constants from {@link NameConstants}.
      *
      * The node's label refers to the XML element name specifying the node. There shouldn't be any checks derived from it, but only from the expanded name.
@@ -64,7 +64,7 @@ public interface DocumentViewXmlValidator extends Validator {
      * Called for the beginning of each new JCR document view node.
      * Deserialization of the node information was already done when this method is called!
      * The node and attribute names have the string representation outlined in {@link Name} (i.e. including the namespace uri in the format <code>{namespaceURI}localPart</code>).
-     * This is also referred to as <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
+     * This is also referred to as <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
      * To construct such names either use {@link NameUtil} or use the constants from {@link NameConstants}.
      *
      * The node's label refers to the XML element name specifying the node. There shouldn't be any checks derived from it, but only from the expanded name.
@@ -99,7 +99,7 @@ public interface DocumentViewXmlValidator extends Validator {
      * Called for the end of each new JCR document view node.
      * Deserialization of the node information was already done when this method is called as well as all child nodes within the same docview file have been processed.
      * The node and attribute names have the string representation outlined in {@link Name} (i.e. including the namespace uri in the format <code>{namespaceURI}localPart</code>).
-     * This is also referred to as <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
+     * This is also referred to as <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">JCR name expanded form</a>.
      * To construct such names either use {@link NameUtil} or use the constants from {@link NameConstants}.
      *
      * The node's label refers to the XML element name specifying the node. There shouldn't be any checks derived from it, but only from the expanded name.

@@ -30,7 +30,7 @@
 
 [my:nodeType3]
   - my:property1 (String)
-  // https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.7.3.6%20Value%20Constraints
+  // https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.7.3.6%20Value%20Constraints
   - my:constrainedStringProperty (String) < "prefix1.*",".*suffix1"
   - my:protected (String) protected
   - my:dateProperty (Date)

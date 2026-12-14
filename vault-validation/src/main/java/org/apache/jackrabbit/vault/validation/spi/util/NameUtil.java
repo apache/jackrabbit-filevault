@@ -23,7 +23,7 @@ import org.apache.jackrabbit.spi.commons.name.NameFactoryImpl;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Utility methods to generate JCR names in the <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>.
+ * Utility methods to generate JCR names in the <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>.
  * @see Name
  */
 public class NameUtil {
@@ -35,7 +35,7 @@ public class NameUtil {
      * @param namespaceURI the namespace URI
      * @param localName the local name (without any namespace prefix)
      * @return the expanded form of a JCR name consisting out of the given namespace URI and local name
-     * @see <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>
+     * @see <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>
      */
     public static @NotNull String getExpandedNameString(@NotNull String namespaceURI, @NotNull String localName) {
         return NameFactoryImpl.getInstance().create(namespaceURI, localName).toString();
@@ -45,7 +45,7 @@ public class NameUtil {
      * Use {@link NameUtil#getExpandedNameString(String, String)} to get the expanded form of a name with a namespace.
      * @param name the name without any namespace prefix
      * @return the expanded form of the given JCR name (without a specific namespace, i.e. using the default namespace)
-     * @see <a href="https://docs.adobe.com/docs/en/spec/jcr/2.0/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>
+     * @see <a href="https://s.apache.org/jcr-2.0-spec/3_Repository_Model.html#3.2.5.1%20Expanded%20Form">Expanded Form</a>
      */
     public static @NotNull String getExpandedNameString(@NotNull String name) {
         return NameFactoryImpl.getInstance().create(Name.NS_DEFAULT_URI, name).toString();

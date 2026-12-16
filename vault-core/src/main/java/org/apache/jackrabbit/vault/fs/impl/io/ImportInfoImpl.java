@@ -200,11 +200,11 @@ public class ImportInfoImpl implements ImportInfo {
     }
 
     /**
-     * remembers that a package path was remapped during import. e.g. when the importer follows and existing
+     * Remembers that a package path was remapped during import. e.g. when the importer follows an existing
      * authorizable for MERGE and UPDATE modes.
      *
-     * @param packagePath the original path as presented in the package
-     * @param followedPath the followed path during the import
+     * @param followedPath the followed path during the import, used as the source path for the mapping
+     * @param packagePath the original path as presented in the package, used as the target path for the mapping
      */
     public void onRemapped(String followedPath, String packagePath) {
         if (!packagePath.equals(followedPath)) {
@@ -215,6 +215,12 @@ public class ImportInfoImpl implements ImportInfo {
         }
     }
 
+    /**
+     * Returns the path mapping that was used during the import. If no mapping was used, then the identity mapping is returned.
+     * The path mapping uses the new path as the source and the original path as the target, so that the mapping can be used to map paths of nodes in the repository back to their original paths in the package.
+     * @return the path mapping that was used during the import, or the identity mapping if no mapping was used
+     * @see #onRemapped(String, String)
+     */
     public PathMapping getRemapped() {
         return mapping == null ? PathMapping.IDENTITY : mapping;
     }

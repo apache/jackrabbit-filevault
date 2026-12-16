@@ -54,7 +54,7 @@ public class PathFilterSet extends FilterSet<PathFilter> {
             (PathFilterSet) new PathFilterSet().addExclude(PathFilter.ALL).seal();
 
     /**
-     * specifies if only relative patters are included in this filter ser
+     * specifies if only relative patters are included in this filter set
      */
     private boolean onlyRelativePatterns;
 
@@ -81,7 +81,8 @@ public class PathFilterSet extends FilterSet<PathFilter> {
 
     /**
      * Evaluates the filters if this set does {@link #covers(String) cover} the
-     * given item. otherwise {@code false} is returned.
+     * given path. otherwise {@code false} is returned.
+     *
      * The result of the evaluation is the polarity of the last matched path.
      * If no filter matches it returns {@code true}
      * if the first filter is an exclude filter or if no filter is defined;
@@ -106,6 +107,24 @@ public class PathFilterSet extends FilterSet<PathFilter> {
             }
             return result;
         }
+    }
+
+    /**
+     * Evaluates the filters if this set does {@link #contains(String) contain} the given path and all its (potential) descendants.
+     * Otherwise {@code false} is returned.
+     * @param path
+     * @return {@code true} if this set for sure contains the path and all its descendants. It may return false negatives, but never false positives. In case {@code false} is returned,
+     * the caller should use {@link #contains(String)} for each node/property path individually. Otherwise it can safely assume that the path and all its descendants are included in this filter set.
+     * @since 4.4.0
+     */
+    public boolean containsCompleteSubtree(@NotNull String path) {
+        if (!contains(path)) {
+            return false;
+        }
+
+        // any filter may impose limitations on the subtree (when first entry is an include filter via the implicit
+        // exclude), so we can only return true if there are no entries at all
+        return getEntries().isEmpty();
     }
 
     @Override

@@ -157,6 +157,11 @@ public class ScopedWorkspaceFilter extends DefaultWorkspaceFilter {
     }
 
     @Override
+    public boolean containsCompleteSubtree(String path) {
+        return containsCompleteSubtree(path, nodesFilterSets);
+    }
+
+    @Override
     public boolean covers(String path) {
         return match(path) && base.covers(path);
     }

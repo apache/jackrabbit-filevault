@@ -93,18 +93,19 @@ Then the `pattern` is matched against property paths instead of node paths.
 If the attribute `matchProperties` is not set or `false` all properties directly below the given node paths are included/excluded, otherwise the pattern is compared with the full property path (in case properties are written/read) allowing to include/exclude only specific properties below an included node.
 
 ### Evaluating filters
-To determine which filter applies for a specific path, the path is evaluated against each of the filters of the package, in order, comparing it against the root of each filter. The include and exclude patterns are not considered for this. The first found match is used. (see [JCRVLT-96]( https://issues.apache.org/jira/browse/JCRVLT-96) )
+To determine which filter applies for a specific path, the path is evaluated against each of the filters of the package, in order, comparing it against the root of each filter. The include and exclude patterns are not considered for this. The first found match is used (see [JCRVLT-96](https://issues.apache.org/jira/browse/JCRVLT-96)).
 
-e.g.
+Example
+
 ```
 <filter root="/conf/app" mode="merge_properties">
     <exclude pattern="/conf/app/settings/conf1(/.*)?"/>
 </filter>
 <filter root="/conf/app/settings/conf1"  mode="replace"/>
 ```
-Using these two entries, the content under /conf/app/settings/conf1 will be ignored since the first filter came first, even if the exclude rule will omit the node during installation. 
-Since this can cause confusion, it is recommended to avoid overlapping filter roots. If overlapping roots are actually needed, the most specific one can be put first so it applies.
 
+Using these two entries, the content under `/conf/app/settings/conf1` will be ignored since the first filter came first, even if the exclude rule will omit the node during installation. 
+Since this can cause confusion, it is recommended to avoid overlapping filter roots. If overlapping roots are actually needed, the most specific one must come first.
 
 ### XML Schema
 
@@ -115,8 +116,6 @@ Referencing the XML schema from within the `filter.xml` works like this
 ```
 <workspaceFilter xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://jackrabbit.apache.org/filevault/xsd/workspacefilter-1.0.xsd" version="1.0">
 ```
-
-
 
 *Note that the XML schema is not bound to a namespace, so make sure to reference it via `xsi:noNamespaceSchemaLocation` only.*
 
@@ -145,6 +144,7 @@ Usage for Import/Installation
 -------------------
 When importing (i.e. installing) content packages into a repository  the workspace filter defines which nodes are deserialized and overwritten in the repository.
 Nodes/Properties being covered by some filter rules but not contained in the to be imported content are **removed** from the repository.
+Nodes below roots whose paths are *excluded* in the first matching filter set are not touched, neither are their children (recursively).
 
 The exact rules are outlined below
 

@@ -33,4 +33,22 @@ Both JCR users and groups are stored in a node of type `rep:User` and `rep:Group
 Those nodes are exported in [enhanced FileVault DocView format](docview.html).
 During import the DocView XML is converted to [System View][jcr-sysview] and then imported via regular JCR means.
 
+Replacing authorizables
+----------------------
+
+`REPLACE` replaces the authorizable at the package path, including when the existing
+authorizable has a different path. Descendant subtrees excluded from the workspace
+filter are preserved at the corresponding relative location. Included descendants
+absent from the package are removed; to intentionally delete a descendant, include
+its path in the filter and omit it from the package.
+
+Excluded subtrees retain their content, identifiers and node-local access control
+policies. Protected child nodes, including authorizable-local policy nodes, are
+not independently stashed. Policies on included ancestors are not restored by this preservation;
+the configured access control handling continues to apply to imported policies.
+If an included ancestor is absent from the package, only its node type and mixins
+are recreated as needed to hold excluded descendants, not its old properties or
+other included children. Transient user caches (`rep:cache`) and authentication
+tokens (`.tokens`) are not preserved.
+
 [jcr-sysview]: https://s.apache.org/jcr-2.0-spec/7_Export.html#7.2%20System%20View

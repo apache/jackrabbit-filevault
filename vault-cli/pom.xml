@@ -92,6 +92,12 @@
     </dependency>
     <dependency>
       <groupId>org.apache.jackrabbit.vault</groupId>
+      <artifactId>vault-remote-repository</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit.vault</groupId>
       <artifactId>vault-sync</artifactId>
       <version>${project.version}</version>
       <scope>compile</scope>
@@ -267,6 +273,7 @@
                     <!-- only used on server-side -->
                     <!-- no annotations are evaluated at run time -->
                     <exclude>org.jetbrains:annotations</exclude>
+                    <exclude>biz.aQute.bnd:biz.aQute.bnd.annotation</exclude>
                     <exclude>org.osgi:org.osgi.annotation</exclude>
                     <exclude>org.osgi:org.osgi.annotation.versioning</exclude>
                     <exclude>org.osgi:org.osgi.service.metatype.annotations</exclude>

@@ -18,6 +18,13 @@
  */
 package org.apache.jackrabbit.vault.cli;
 
+import javax.jcr.Credentials;
+import javax.jcr.Repository;
+import javax.jcr.RepositoryException;
+import javax.jcr.Session;
+
+import java.util.function.BiConsumer;
+
 import org.apache.commons.cli2.Argument;
 import org.apache.commons.cli2.CommandLine;
 import org.apache.commons.cli2.Option;
@@ -30,8 +37,12 @@ import org.apache.jackrabbit.vault.fs.api.PathFilterSet;
 import org.apache.jackrabbit.vault.fs.api.RepositoryAddress;
 import org.apache.jackrabbit.vault.fs.config.DefaultWorkspaceFilter;
 import org.apache.jackrabbit.vault.fs.filter.DefaultPathFilter;
+import org.apache.jackrabbit.vault.remoterepository.ConnectionOptions;
+import org.apache.jackrabbit.vault.remoterepository.CredentialsProvider;
+import org.apache.jackrabbit.vault.remoterepository.RepositoryProvider;
 import org.apache.jackrabbit.vault.util.DefaultProgressListener;
 import org.apache.jackrabbit.vault.util.RepositoryCopier;
+import org.apache.jackrabbit.vault.util.UncheckedRepositoryException;
 
 /**
  * Implements the 'rcp' command.
@@ -60,7 +71,6 @@ public class CmdRcp extends AbstractVaultCommand {
         rcp.setUpdate(cl.hasOption(optUpdate));
         rcp.setOnlyNewer(cl.hasOption(optNewer));
         rcp.setNoOrdering(cl.hasOption(optNoOrdering));
-        rcp.setCredentialsProvider(app.getCredentialsStore());
         DefaultWorkspaceFilter srcFilter = new DefaultWorkspaceFilter();
         PathFilterSet excludes = new PathFilterSet("/");
         for (Object e : cl.getValues(optExclude)) {
@@ -68,7 +78,82 @@ public class CmdRcp extends AbstractVaultCommand {
         }
         srcFilter.add(excludes);
         rcp.setSourceFilter(srcFilter);
-        rcp.copy(src, dst, recursive);
+        BiConsumer<Session, Session> copyConsumer = (srcSession, dstSession) -> {
+            try {
+                rcp.copy(srcSession, src.getPath(), dstSession, dst.getPath(), recursive);
+            } catch (RepositoryException e) {
+                throw new UncheckedRepositoryException(e);
+            }
+        };
+        try {
+            copy(app.getCredentialsStore(), src, dst, app.getConnectionOptionsFromProperties(), copyConsumer);
+        } catch (UncheckedRepositoryException e) {
+            throw e.getCause();
+        }
+    }
+
+    /**
+     * Copies content from the source repository to the destination repository.
+     * @param credentialsProvider the credentials provider to use for retrieving credentials for the source and destination repositories
+     * @param src source repository address
+     * @param dst destination repository address
+     * @param connectionOptions connection options to use for both source and destination repositories
+     * @param copyOperation the operation to perform the copy, given the source and destination sessions
+     * @throws RepositoryException if an error occurs while copying
+     */
+    public void copy(
+            CredentialsProvider credentialsProvider,
+            RepositoryAddress src,
+            RepositoryAddress dst,
+            ConnectionOptions connectionOptions,
+            BiConsumer<Session, Session> copyOperation)
+            throws RepositoryException {
+
+        Session srcSession = null;
+        Session dstSession = null;
+        try {
+            RepositoryProvider repProvider = new RepositoryProvider();
+            Repository srcRepo;
+            try {
+                srcRepo = repProvider.getRepository(src, connectionOptions);
+            } catch (RepositoryException e) {
+                throw new RepositoryException("Error while retrieving source repository " + src, e);
+            }
+            Repository dstRepo;
+            try {
+                dstRepo = repProvider.getRepository(dst, connectionOptions);
+            } catch (RepositoryException e) {
+                throw new RepositoryException("Error while retrieving destination repository " + dst, e);
+            }
+
+            try {
+                Credentials srcCreds = src.getCredentials();
+                if (srcCreds == null && credentialsProvider != null) {
+                    srcCreds = credentialsProvider.getCredentials(src);
+                }
+                srcSession = srcRepo.login(srcCreds, src.getWorkspace());
+            } catch (RepositoryException e) {
+                throw new RepositoryException("Could not log into source repository " + src, e);
+            }
+
+            try {
+                Credentials dstCreds = dst.getCredentials();
+                if (dstCreds == null && credentialsProvider != null) {
+                    dstCreds = credentialsProvider.getCredentials(dst);
+                }
+                dstSession = dstRepo.login(dstCreds, dst.getWorkspace());
+            } catch (RepositoryException e) {
+                throw new RepositoryException("Could not log into destination repository " + dst, e);
+            }
+            copyOperation.accept(dstSession, dstSession);
+        } finally {
+            if (srcSession != null) {
+                srcSession.logout();
+            }
+            if (dstSession != null) {
+                dstSession.logout();
+            }
+        }
     }
 
     /**

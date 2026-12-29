@@ -1,4 +1,88 @@
 # https://github.com/apache/infrastructure-asfyaml/blob/main/README.md
+project:
+  # metadata for Apache Trusted Releases (https://releases.apache.org/)
+  metadata:
+    key: jackrabbit-filevault
+    committee: jackrabbit
+    name: Apache Jackrabbit FileVault
+    description: |-
+      Jackrabbit FileVault introduces a JCR repository to filesystem mapping. The mapping
+      is exposed by an API and used by the "FileVault Content Packages" which allow to
+      create portable packages of repository content.
+      The Vault Command Line Interface aka "vlt" provides a Subversion like
+      utility to work and develop with repository content.
+    homepage: https://jackrabbit.apache.org/filevault/
+    download_page: https://jackrabbit.apache.org/jcr/downloads.html#vlt
+    bug_database: https://issues.apache.org/jira/projects/JCRVLT
+    mailing_lists: https://jackrabbit.apache.org/jcr/mailing-lists.html
+    security_contact: security@jackrabbit.apache.org
+    threat_model_link: https://github.com/apache/jackrabbit-filevault/blob/master/THREAT_MODEL.md
+    threat_model_src_link: https://github.com/apache/jackrabbit-filevault/blob/master/THREAT_MODEL.md
+    repositories:
+    - https://github.com/apache/jackrabbit-filevault
+    categories:
+    - database
+    - jcr
+    - library
+    - network-server
+    - xml
+    programming_languages:
+    - Java
+    version_method: semver
+    version_pattern: \d+\.\d+\.\d+.*
+    cycle_match: (\d+)\..*
+  policy:
+    start_vote_subject: '[VOTE] Release Apache {{PROJECT_NAME}} {{VERSION}}'
+    start_vote_template: |-
+      Hello {{COMMITTEE}},
+
+      I'd like to call a vote on releasing the following artifacts as
+      Apache {{PROJECT_NAME}} {{VERSION}}. This vote is being conducted using
+      the Apache Trusted Releases (ATR) platform.
+
+      The page of the release candidate from ATR revision {{REVISION}},
+      which includes downloads, can be found at: {{REVIEW_URL}}
+
+      The release artifacts are signed with one or more OpenPGP keys from: {{KEYS_FILE}}
+
+      The release notes can be found at https://issues.apache.org/jira/secure/ReleaseNote.jspa?projectId=12314920&version=....
+
+      A staged Maven repository is available for review at:
+       
+      https://repository.apache.org/content/repositories/orgapachejackrabbit-...
+
+      Please review the release candidate and vote accordingly.
+
+      [ ] +1 Release this package
+      [ ] +0 Abstain
+      [ ] -1 Do not release this package (please provide specific comments)
+
+      {{VOTE_INSTRUCTIONS}}
+
+      The vote is open for {{DURATION}} hours.
+
+      {{RELEASE_CHECKLIST}}
+      Thanks,
+      {{YOUR_FULL_NAME}} ({{YOUR_ASF_ID}})
+    release_checklist: |-
+      The command for running automated checks against this release candidate is:
+      $ sh check-release.sh filevault {{VERSION}}
+      (leveraging the script from https://dist.apache.org/repos/dist/dev/jackrabbit/check-release.sh)
+    download_path_suffix: filevault/{{VERSION}}
+    vote_recipients:
+      to: dev@jackrabbit.apache.org
+    announce_recipients:
+      to: announce@apache.org
+      cc:
+      - dev@jackrabbit.apache.org
+      - users@jackrabbit.apache.org
+  distributions:
+  - platform: maven
+    owner_namespace: org.apache.jackrabbit.vault
+    packages:
+    - org.apache.jackrabbit.vault
+  features:
+    atr_sync: true
 github:
   description: "Apache Jackrabbit FileVault"
   homepage: https://jackrabbit.apache.org/filevault/index.html

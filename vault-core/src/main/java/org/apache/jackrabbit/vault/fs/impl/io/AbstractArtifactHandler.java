@@ -136,8 +136,9 @@ public abstract class AbstractArtifactHandler implements ArtifactHandler, Dumpab
     public ImportInfo accept(Session session, Aggregate parent, String name, ArtifactSet artifacts)
             throws RepositoryException, IOException {
         Node node = parent.getNode();
-        return accept(new ImportOptions(), true, parent.getManager().getWorkspaceFilter(), node, name, (ArtifactSetImpl)
-                artifacts);
+        return accept(
+                new ImportOptions(), true, parent.getManager().getWorkspaceFilter(), node, name, (ArtifactSetImpl)
+                        artifacts);
     }
 
     /**

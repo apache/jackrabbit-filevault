@@ -319,13 +319,15 @@ Apache Jackrabbit FileVault is a project of the Apache Software Foundation.</des
         <plugin>
           <groupId>com.diffplug.spotless</groupId>
           <artifactId>spotless-maven-plugin</artifactId>
-          <version>3.1.0</version>
+          <version>3.12.0</version>
           <configuration>
             <java>
               <!-- orders of used formatters are important MPOM-376 -->
               <!-- eg. palantir override importOrder, so should be first -->
               <palantirJavaFormat>
-                <version>2.83.0</version>
+                <!-- use openjavaformat, https://openjavaformat.dev/get-started/spotless/#maven-->
+                <groupArtifact>dev.openjavaformat:open-java-format</groupArtifact>
+                <version>17.1.0</version>
               </palantirJavaFormat>
               <removeUnusedImports />
               <importOrder>

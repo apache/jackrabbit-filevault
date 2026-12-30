@@ -34,6 +34,7 @@
   <packaging>jar</packaging>
 
   <name>Apache Jackrabbit FileVault JCR Remoting Service</name>
+  <description>Implementation of the FileVault JCR Remoting SPI using WebDAVEx</description>
 
   <!-- ====================================================================== -->
   <!-- D E P E N D E N C I E S                                                -->
@@ -42,6 +43,12 @@
     <dependency>
       <groupId>org.apache.jackrabbit.vault</groupId>
       <artifactId>org.apache.jackrabbit.vault</artifactId>
+      <version>${project.version}</version>
+      <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jackrabbit.vault</groupId>
+      <artifactId>vault-remote-repository</artifactId>
       <version>${project.version}</version>
       <scope>compile</scope>
     </dependency>
@@ -60,7 +67,11 @@
       <artifactId>jackrabbit-spi2dav</artifactId>
       <scope>compile</scope>
     </dependency>
-
+    <dependency>
+      <groupId>biz.aQute.bnd</groupId>
+      <artifactId>biz.aQute.bnd.annotation</artifactId>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
       <groupId>commons-io</groupId>
       <artifactId>commons-io</artifactId>
@@ -79,6 +90,11 @@
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
       <scope>compile</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains</groupId>
+      <artifactId>annotations</artifactId>
+      <scope>provided</scope>
     </dependency>
   </dependencies>
 
@@ -99,5 +115,11 @@
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>biz.aQute.bnd</groupId>
+        <artifactId>bnd-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
   </build>
 </project>
